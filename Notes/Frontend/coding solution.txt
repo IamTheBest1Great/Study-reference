@@ -1,0 +1,24 @@
+1. counter
+import {useState} from 'react';
+export default function App() {
+    const [val, setVal] = useState(0);
+    const decrement=()=>{
+        setVal(v=>v-1)
+    }
+    const increment=()=>{
+        setVal(v=>v+1)
+    }
+  return (
+      <div>
+          <h1>Counter</h1>
+          <span>
+              <button onClick={decrement}>-</button>
+          
+              {val}
+          
+          <button onClick={increment}>+</button>
+          </span>
+          
+      </div>
+  )
+}
