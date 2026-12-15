@@ -2238,15 +2238,18 @@ Decorators are not a React-specific feature, and their availability and behavior
 
 **Interview Answer:**
 
-Lifting state up means moving shared state to the closest common ancestor of the components that need it. The parent owns the state and passes values and callbacks down through props.
-
-For example, two sibling inputs that must stay synchronized can read and update the same parent state instead of maintaining separate copies.
+Lifting state up is a React pattern where we move shared state from child components to their **nearest common ancestor**. The parent manages the state and passes values and update functions to its children through props. This keeps the children synchronized and maintains a **single source of truth**.
 
 **Optional coding illustration:**
 ```jsx
 function Parent() {
   const [query, setQuery] = useState('');
-  return <><Search value={query} onChange={setQuery} /><Results query={query} /></>;
+  return (
+    <>
+      <Search value={query} onChange={setQuery} />
+      <Results query={query} />
+    </>
+  );
 }
 ```
 
@@ -2255,78 +2258,58 @@ function Parent() {
 
 **Interview Answer:**
 
-Prop drilling happens when data is passed through several intermediate components that do not actually need it, just so a deeply nested component can receive it.
-
-This can make the component hierarchy harder to maintain.
-
-I first consider composition, and use Context or a shared store when the data genuinely belongs to many distant components.
-
-For example, a search form and a results table can share a search term through their closest common parent rather than maintain independent copies.
+Prop drilling occurs when we pass props through multiple intermediate components that do not need the data, just to reach a deeply nested child. It makes components unnecessarily dependent on each other and harder to maintain. We can reduce it using **component composition, Context API, or a shared state store** such as Redux when appropriate.
 
 <a id="qa-02-003"></a>
 ### 2.3. What is React.Fragment and why is it useful?
 
 **Interview Answer:**
 
-A Fragment groups multiple React elements without adding an extra DOM node.
-
-I use `<>...</>` for simple grouping and `<Fragment key={id}>...</Fragment>` when a group needs a list key. This is useful when an extra wrapper would affect the layout or produce invalid HTML.
-
-For example, a Fragment can group a table row’s cells without inserting an invalid extra `div` into the table structure.
+React Fragment allows us to group multiple elements without adding an extra DOM node. It is useful when an additional wrapper could affect the layout or HTML structure. We use `<>...</>` for simple grouping and `<Fragment key={id}>...</Fragment>` when a group needs a key.
 
 <a id="qa-02-004"></a>
 ### 2.4. What is state in React?
 
 **Interview Answer:**
 
-State is a component's memory for values that can change over time. React preserves state between renders, and updating it through a setter schedules a new render.
-
-For example, I use `useState` for the current value of a counter, input, or selected tab. I treat state as an immutable snapshot of the current render.
+State is data managed by a component that can change over time and affect the UI. React preserves state across renders, and updating it through a setter schedules a re-render. For example, we use `useState` to manage a counter, form input, or modal visibility. State should be treated as an **immutable snapshot**.
 
 <a id="qa-02-005"></a>
 ### 2.5. What is state mutation and how to prevent it?
 
 **Interview Answer:**
 
-State mutation means modifying an existing state object or array directly instead of creating an updated value. This can break React's equality checks and alter earlier render snapshots.
-
-I avoid it by using immutable operations such as object spread, `map`, and `filter`, or Immer for more complex nested updates.
+State mutation means directly modifying an existing state object or array. This can cause React to miss changes because the reference remains the same and can also corrupt previous state snapshots. To prevent it, we create new values using the **spread operator, `map()`, `filter()`, or Immer**.
 
 <a id="qa-02-006"></a>
 ### 2.6. What is the difference between props and state in React?
 
 **Interview Answer:**
 
-Props are read-only values received from a parent, whereas state is data owned and managed by a component. Both can affect rendered output.
-
-For example, a product card receives the product as props but may maintain local state for whether its details are expanded. A child requests changes to props through a parent callback.
+Props are read-only inputs passed to a component, usually from its parent, whereas state is data managed by the component itself. Both can affect the UI, but props are changed by their owner and state is updated through state setters. For example, a product card receives product details as props and manages its expanded status as local state.
 
 <a id="qa-02-007"></a>
 ### 2.7. What are React Portals, and when would you use them?
 
 **Interview Answer:**
 
-A portal allows React to render a component's DOM nodes into a different DOM container using `createPortal`. The component still belongs to the same React tree, so Context and React event propagation continue to work.
-
-I use portals for modals and tooltips that need to escape a parent's clipping or stacking context.
-
-A typical use case is a modal rendered into a dedicated DOM container while retaining access to the same React Context.
+React Portals allow us to render elements into a DOM container outside their normal DOM parent using `createPortal()`. However, the elements remain part of the same React component tree, so Context and React event propagation still work. Portals are commonly used for **modals, tooltips, and overlays** that need to escape clipping or stacking constraints.
 
 <a id="qa-02-008"></a>
 ### 2.8. What is the difference between controlled and uncontrolled components?
 
 **Interview Answer:**
 
-A controlled component receives its current value from React state or props and requests changes through a callback. An uncontrolled input lets the DOM keep its current value, often using a default value and a ref to read it.
-
-I choose controlled inputs when the UI must react to the value immediately and uncontrolled inputs when simpler DOM-managed behavior is sufficient.
-
-For example, a controlled email input receives its `value` from state and updates that state in `onChange`, while an uncontrolled input can be initialized with `defaultValue`.
+In a controlled input, React state or props determine the current value, and an `onChange` callback requests updates. In an uncontrolled input, the DOM manages the current value, which we can read using a ref or form submission. Controlled inputs are useful for immediate validation; uncontrolled inputs are useful for simpler forms.
 
 **Optional coding illustration:**
 ```jsx
+// Controlled input
 const [name, setName] = useState('');
-<input value={name} onChange={e => setName(e.target.value)} />
+<input value={name} onChange={e => setName(e.target.value)} />;
+
+// Uncontrolled input
+<input defaultValue="John" />;
 ```
 
 <a id="qa-02-009"></a>
@@ -2334,33 +2317,25 @@ const [name, setName] = useState('');
 
 **Interview Answer:**
 
-Events from a portal propagate according to the React component tree, not just the physical DOM hierarchy. Therefore, a click inside a portaled modal can trigger a handler on its logical React parent even though the DOM nodes are in different containers.
-
-I account for this when implementing backdrop clicks or nested interactions.
-
-A typical use case is a modal rendered into a dedicated DOM container while retaining access to the same React Context.
+Events from a React Portal bubble through the **React component tree**, rather than following only the physical DOM hierarchy. Therefore, a click inside a portaled modal can trigger a handler on its logical React parent. We can use `event.stopPropagation()` when we need to prevent that bubbling.
 
 <a id="qa-02-010"></a>
 ### 2.10. How do you pass dynamic values to JSX attributes?
 
 **Interview Answer:**
 
-I pass a JavaScript expression inside curly braces to set a JSX attribute dynamically.
-
-For example, `src={imageUrl}` uses a variable and `disabled={isSaving}` uses a boolean. Quoted attributes such as `src="imageUrl"` are literal strings rather than variable references.
+We pass dynamic values to JSX attributes by placing JavaScript expressions inside curly braces. For example, `src={imageUrl}` uses a variable, and `disabled={isLoading}` uses a boolean. Quoted values such as `src="imageUrl"` are treated as literal strings.
 
 <a id="qa-02-011"></a>
 ### 2.11. Do React state updates merge objects automatically?
 
 **Interview Answer:**
 
-It depends on the state API. A class component's `this.setState()` shallowly merges the supplied object with existing state. In contrast, a `useState` setter replaces its previous value.
-
-When updating one property of an object with `useState`, I explicitly preserve the other fields using the spread operator or an immutable update helper.
+It depends on the state API. In class components, `this.setState()` **shallowly merges** the supplied object with existing state. In function components, the `useState` setter **replaces** the previous value. Therefore, we use the spread operator to preserve unchanged object properties when updating state with `useState`.
 
 **Optional coding illustration:**
 ```jsx
-setUser(prev => ({ ...prev, name: 'Riya' })); // keep other fields
+setUser(prev => ({ ...prev, name: 'John' })); // Preserve other fields
 ```
 
 <a id="qa-02-012"></a>
@@ -2368,146 +2343,118 @@ setUser(prev => ({ ...prev, name: 'Riya' })); // keep other fields
 
 **Interview Answer:**
 
-For an uncontrolled input, I use `defaultValue` to specify its initial value and let the DOM manage subsequent changes. For a checkbox or radio input, I use `defaultChecked`.
-
-Unlike `value` or `checked`, these defaults do not control the current value on every render.
-
-For example, a controlled email input receives its `value` from state and updates that state in `onChange`, while an uncontrolled input can be initialized with `defaultValue`.
+We set the initial value of an uncontrolled input using `defaultValue`, or `defaultChecked` for checkboxes and radio buttons. After initialization, the DOM manages the current value. Unlike `value` or `checked`, changing the default does not control the live value on every render.
 
 <a id="qa-02-013"></a>
 ### 2.13. How does Immer help with immutable state updates?
 
 **Interview Answer:**
 
-Immer lets me describe immutable updates using familiar mutation-like syntax. It provides a draft that tracks changes and produces a new state with structural sharing.
-
-For example, Redux Toolkit's reducers can assign `state.user.name = name` safely because Immer manages the draft. I do not mutate actual React or Redux state outside that mechanism.
+Immer simplifies immutable state updates by allowing us to write mutation-like code against a temporary **draft**. It tracks the changes and creates a new state while reusing unchanged parts. For example, Redux Toolkit uses Immer in slice reducers, so assigning `state.user.name = name` updates the draft without mutating the original state.
 
 <a id="qa-02-014"></a>
 ### 2.14. How does React batch multiple state updates?
 
 **Interview Answer:**
 
-Batching means React groups multiple state updates into a single rendering pass when possible. React 18 with a modern root also batches updates from sources such as promises, timers, and native event handlers.
+Batching is React's process of grouping multiple state updates into fewer renders to improve performance. React 18 and later with a modern root support automatic batching in event handlers, promises, and timers. When an update depends on previous state, we use a **functional updater** to ensure queued updates are applied correctly.
 
-This reduces unnecessary rendering. If the next value depends on the previous one, I use a functional updater so queued updates are applied correctly.
+**Optional coding illustration:**
+```jsx
+setCount(prev => prev + 1);
+setCount(prev => prev + 1); // Total increase: 2
+```
 
 <a id="qa-02-015"></a>
 ### 2.15. How do React components communicate with each other?
 
 **Interview Answer:**
 
-React uses one-way data flow. A parent communicates with children through props, and children request changes by calling callbacks supplied by the parent.
-
-Siblings can share state through their closest common ancestor. For distant components that need shared data, I consider Context or a suitable external store.
+React components communicate through **props and callbacks**. A parent passes data to a child through props, while the child can send information back by calling a callback provided by the parent. Siblings can share state through a common ancestor, and distant components can use Context or a shared store.
 
 <a id="qa-02-016"></a>
 ### 2.16. How do you read updated state immediately after dispatching an action?
 
 **Interview Answer:**
 
-It depends on the type of dispatch. React's `useReducer` dispatch schedules an update, so reading the state variable immediately afterward still gives the current render's snapshot.
-
-A plain Redux action, on the other hand, normally updates the store synchronously through its reducer, so `store.getState()` can read the new value after dispatch.
-
-React subscribers render according to React's scheduling.
+With React's `useReducer`, dispatch schedules an update, so reading the state immediately after dispatch still returns the current render's snapshot. We read the updated state on the next render or in an Effect when synchronization is needed. With a plain Redux action, the store normally updates synchronously, so `store.getState()` can return the new state immediately after dispatch.
 
 <a id="qa-02-017"></a>
 ### 2.17. If we have var, let, and const, why do we need state variables?
 
 **Interview Answer:**
 
-A regular local variable is recreated when a component function runs again, and assigning to it does not notify React to update the UI.
-
-State persists across renders and its setter schedules an update.
-
-I use state for a displayed value, a regular variable for temporary calculations, and a ref for persistent mutable data that does not determine the UI.
+Normal local variables are recreated each time a function component renders, and changing them does not notify React to update the UI. State variables persist across renders and their setters schedule updates. We use regular variables for temporary calculations, state for values that affect the UI, and refs for persistent mutable values that do not need to trigger rendering.
 
 <a id="qa-02-018"></a>
 ### 2.18. How do class components consume Context with contextType?
 
 **Interview Answer:**
 
-A class component can set `static contextType = MyContext` and then access the nearest provider's value through `this.context`.
-
-This mechanism supports one Context per class. A class that needs several Contexts can use nested consumers or a wrapper function component that reads them and passes the values as props.
+A class component can consume Context by assigning `static contextType = MyContext` and accessing the value using `this.context`. This lets the class read and subscribe to one Context. For multiple Contexts, we can use Context consumers or a wrapper function component that reads them and passes values as props.
 
 <a id="qa-02-019"></a>
 ### 2.19. What happens if you forget the key prop when rendering a list?
 
 **Interview Answer:**
 
-React warns when siblings in a dynamic list lack keys because it needs stable identities to match elements across renders. Without explicit keys, matching can fall back to position, which can cause state to follow the wrong item after insertion or reordering.
-
-I use stable IDs that are unique within the list.
-
-For example, when a user is inserted at the beginning of an editable list, using a stable user ID lets React associate the existing row state with the correct user.
+When list elements do not have keys, React issues a warning and may match them by position during reconciliation. This can associate existing component state with the wrong item after insertion, deletion, or reordering. We should use **stable, unique IDs among siblings** as keys.
 
 <a id="qa-02-020"></a>
 ### 2.20. Render props pattern — headless component sharing fetch logic?
 
 **Interview Answer:**
 
-A headless data component can own fetching, loading, and error logic and accept a render function that determines the UI.
-
-For example, it might call `render({ data, loading, error })`, allowing different screens to share behavior but display different markup. In modern React, I often prefer a custom Hook for reusable fetching logic because it avoids an extra wrapper.
+A headless component can manage API fetching, loading, and error states while accepting a function as a prop to determine the UI. It calls that function with values such as `data`, `loading`, and `error`, allowing different UIs to reuse the same fetching logic. Custom Hooks are often a simpler modern alternative when only logic needs to be shared.
 
 <a id="qa-02-021"></a>
 ### 2.21. When and why should you split React Context providers?
 
 **Interview Answer:**
 
-I split Context providers when their values have different responsibilities or update frequencies.
-
-For example, combining rapidly changing notifications with a rarely changing theme can cause theme consumers to update unnecessarily. Separating those values gives consumers a narrower subscription and makes the shared-state architecture easier to maintain.
+We split Context providers when they contain unrelated values or values that update at different frequencies. When a provider value changes, consumers of that Context can re-render. Separating frequently changing notifications from a rarely changing theme, for example, reduces unnecessary Context-driven updates and keeps responsibilities clear.
 
 <a id="qa-02-022"></a>
 ### 2.22. What are Keyed Fragments?
 
 **Interview Answer:**
 
-A keyed Fragment lets a group of sibling elements have a stable identity in a list without an additional DOM wrapper.
+Keyed Fragments are React Fragments with a key that is unique among siblings. They allow us to group multiple elements without adding an extra DOM node while helping React identify which groups were added, removed, or reordered during reconciliation. The shorthand `<>...</>` does not support keys, so we use the explicit `<Fragment key={id}>` syntax.
 
-I use the explicit `<Fragment key={item.id}>...</Fragment>` syntax because the short `<>...</>` syntax does not accept keys. This is useful when mapping an item to multiple sibling nodes.
-
-For example, a Fragment can group a table row’s cells without inserting an invalid extra `div` into the table structure.
+**Optional coding illustration:**
+```jsx
+items.map(item => (
+  <Fragment key={item.id}>
+    <dt>{item.name}</dt>
+    <dd>{item.description}</dd>
+  </Fragment>
+));
+```
 
 <a id="qa-02-023"></a>
 ### 2.23. What are props?
 
 **Interview Answer:**
 
-Props are read-only inputs that a parent passes to a React component. They can contain data, callbacks, or React nodes.
-
-I use them to customize reusable components and keep one-way data flow. If a child needs to request a change, it calls a callback supplied by the parent rather than mutating its props.
+Props, short for properties, are **read-only inputs** passed to React components. They can contain values, objects, functions, or React nodes and help customize reusable components. A child should not mutate its props; it can request changes by calling a callback provided by the parent.
 
 <a id="qa-02-024"></a>
 ### 2.24. What causes unnecessary re-renders in React? How to avoid them? (memoization, stable props, colocated state)?
 
 **Interview Answer:**
 
-A component may render again when its parent renders, when its own state changes, or when a consumed Context changes. New object and function props can also defeat memoization.
-
-I start by colocating state, reducing unnecessary updates and measuring with the Profiler. I then use `memo`, `useMemo`, or `useCallback` when stable references and render boundaries actually help.
-
-I would reproduce a slow interaction, record it in React DevTools Profiler, and compare the same interaction after making the targeted change.
+Unnecessary re-renders can occur when a parent renders, a consumed Context changes, or a component receives newly created object or function props that defeat memoization. We can reduce them by keeping state close to where it is used, splitting components or Contexts, and using `memo`, `useMemo`, or `useCallback` where beneficial. We should use React DevTools Profiler to identify actual bottlenecks before optimizing.
 
 <a id="qa-02-025"></a>
 ### 2.25. What does React do differently when a `key` changes vs stays the same?
 
 **Interview Answer:**
 
-React associates a component's state with its position, type, and key in the tree. Keeping the same type and key at the corresponding position normally preserves its state.
-
-Changing the key tells React that it represents a different identity, so the old component is unmounted and a fresh one is mounted.
-
-I use this deliberately to reset a form.
-
-For example, when a user is inserted at the beginning of an editable list, using a stable user ID lets React associate the existing row state with the correct user.
+When a component's key stays the same and its type and identity within the parent remain unchanged, React preserves its internal state during reconciliation. When the key changes, React treats it as a new component, unmounts the old component, and mounts a new one with fresh state. This is useful for intentionally resetting a form when the selected user changes.
 
 **Optional coding illustration:**
 ```jsx
-<EditForm key={selectedUserId} userId={selectedUserId} /> // new ID resets form
+<EditForm key={selectedUserId} userId={selectedUserId} />;
 ```
 
 <a id="qa-02-026"></a>
@@ -2515,17 +2462,17 @@ For example, when a user is inserted at the beginning of an editable list, using
 
 **Interview Answer:**
 
-A reducer is a pure function that takes the current state and an action and returns the next state. Purity means it does not mutate its inputs or perform side effects, and the same inputs produce the same result.
-
-That makes state transitions predictable and testable. I keep API calls and other effects outside reducers.
-
-For example, a cart reducer can handle `ADD_ITEM` and `REMOVE_ITEM` actions without performing network requests or mutating the previous state.
+A reducer is a function that receives the current state and an action and returns the next state. It must be **pure**: the same inputs produce the same output, and it does not mutate previous state or perform side effects. This makes state transitions predictable and easier to test.
 
 **Optional coding illustration:**
 ```jsx
 function reducer(state, action) {
-  if (action.type === 'increment') return { count: state.count + 1 };
-  return state;
+  switch (action.type) {
+    case 'increment':
+      return { ...state, count: state.count + 1 };
+    default:
+      return state;
+  }
 }
 ```
 
@@ -2534,174 +2481,126 @@ function reducer(state, action) {
 
 **Interview Answer:**
 
-JSX spread attributes pass the properties of an object as props, for example `<Button {...buttonProps} />`. This is useful for wrappers, but blindly forwarding everything can hide a component's API, override explicit values depending on prop order, or pass unwanted attributes to the DOM.
-
-I destructure or explicitly forward the supported props where appropriate.
+JSX spread attributes allow us to pass an object's properties as props, such as `<Button {...buttonProps} />`. They are useful for forwarding props, but blindly spreading them can hide the component's API, override values depending on their order, or pass unwanted attributes to DOM elements. We should explicitly select supported props where appropriate.
 
 <a id="qa-02-028"></a>
 ### 2.28. What is the controlled component pattern for reusable components?
 
 **Interview Answer:**
 
-A reusable controlled component receives its value through a prop and exposes a callback such as `onChange` to request updates. The parent remains the source of truth.
-
-For example, a reusable select can receive `value={selectedId}` and `onChange={setSelectedId}`, making it easy to coordinate with a form or other components.
+A reusable controlled component receives its current value from its parent through props and requests changes through a callback such as `onChange`. The parent remains the single source of truth. For example, a reusable select receives `value` and `onChange` so the parent can coordinate it with other form fields.
 
 <a id="qa-02-029"></a>
 ### 2.29. What is the Controlled/Uncontrolled hybrid pattern?
 
 **Interview Answer:**
 
-A controlled/uncontrolled hybrid component supports either a parent-owned value or its own internal state initialized with a default value.
-
-For example, a dialog might accept `open` and `onOpenChange`, or `defaultOpen`. I define the ownership contract clearly and avoid switching modes unexpectedly during the component's lifetime.
+The controlled/uncontrolled hybrid pattern allows a reusable component to support both parent-controlled and internally managed values. For example, a dialog may accept `open` and `onOpenChange` in controlled mode or `defaultOpen` in uncontrolled mode. The component should clearly define which mode it uses and avoid switching modes during its lifetime.
 
 <a id="qa-02-030"></a>
 ### 2.30. What is the difference between a "key prop" warning and a "missing dependency" warning?
 
 **Interview Answer:**
 
-A key warning concerns React's ability to identify sibling elements during reconciliation. A missing-dependency warning comes from the Hooks lint rules and indicates that an Effect or memoized callback may capture stale reactive values.
-
-I fix keys with stable item identities and fix dependencies by accurately declaring or restructuring the reactive logic.
+A missing key warning occurs when React cannot reliably identify sibling elements in a list during reconciliation. A missing dependency warning comes from Hooks linting when a reactive value used by an Effect or memoized callback is omitted from its dependency array, potentially causing stale values. We fix the first with stable keys and the second by declaring dependencies correctly or restructuring the logic.
 
 <a id="qa-02-031"></a>
 ### 2.31. What is the difference between a transition and a regular (synchronous) state update in terms of interruptibility?
 
 **Interview Answer:**
 
-An urgent update, such as typing into a controlled input, should be reflected promptly. A transition marks rendering work as non-urgent, allowing React to interrupt or restart it if higher-priority work arrives.
-
-I use transitions for expensive result views while keeping input state urgent. This affects scheduling, not the speed of synchronous calculations.
+A regular urgent update, such as typing into an input, should be reflected promptly. A transition, marked using `startTransition` or `useTransition`, is non-urgent rendering work that React can interrupt or restart when higher-priority work arrives. It helps keep the UI responsive during expensive rendering, but does not make synchronous JavaScript calculations faster.
 
 <a id="qa-02-032"></a>
 ### 2.32. What is the Observer/Pub-Sub pattern's use in React outside of Context (e.g., a lightweight event bus for cross-cutting concerns)?
 
 **Interview Answer:**
 
-An event bus implements the publish-subscribe pattern: publishers emit events and subscribers receive them without a direct component relationship. I might use one for cross-cutting concerns like notifications triggered outside React.
-
-I clean up subscriptions and avoid using an event bus as an invisible replacement for predictable shared state.
+The Observer or Pub-Sub pattern allows independent parts of an application to communicate through an event bus. Publishers emit events, and subscribers respond without a direct parent-child relationship. It can be useful for cross-cutting notifications; subscriptions must be cleaned up, and an event bus should not replace predictable shared-state management unnecessarily.
 
 <a id="qa-02-033"></a>
 ### 2.33. What is the purpose of default value in context?
 
 **Interview Answer:**
 
-The default value passed to `createContext()` is the fallback returned when a consumer has no matching provider above it. It is not an initial provider value that automatically changes.
-
-If a provider explicitly supplies `undefined`, consumers receive that value instead of the default.
-
-I choose a sensible fallback or use a guard to detect a missing provider.
+The default value passed to `createContext()` is the fallback used when there is no matching provider above the consumer. It is static and does not act as the provider's initial state. If a provider explicitly passes `undefined`, consumers receive `undefined` rather than the default.
 
 <a id="qa-02-034"></a>
 ### 2.34. What happens if you write a boolean prop without a value in JSX?
 
 **Interview Answer:**
 
-A boolean prop written without an explicit value is equivalent to passing `true`.
-
-For example, `<Button disabled />` is shorthand for `<Button disabled={true} />`. To pass false, I write `disabled={false}` or use a boolean expression. The string `"false"` is not the same as the boolean false.
+A boolean prop written without a value in JSX is equivalent to passing `true`. For example, `<Button disabled />` is the same as `<Button disabled={true} />`. To pass false, we use `disabled={false}`; the string `"false"` is not the boolean false.
 
 <a id="qa-02-035"></a>
 ### 2.35. When should you NOT use Context for state?
 
 **Interview Answer:**
 
-I avoid putting rapidly changing values in a broad Context provider when only a few consumers need those values. A changed provider value can trigger all consumers of that Context.
-
-I keep local state local, split providers, or use a selector-based external store when I need fine-grained subscriptions.
+We should avoid Context for state that is only needed locally or changes very frequently when a broad set of consumers would be affected. A changed Context value can trigger all its consumers to re-render. In such cases, we can keep state local, split Context providers, or use a selector-based store such as Redux for more granular subscriptions.
 
 <a id="qa-02-036"></a>
 ### 2.36. Why is state update asynchronous?
 
 **Interview Answer:**
 
-A state setter schedules an update instead of changing the state variable in the currently executing render. React can queue and batch updates for efficiency.
-
-That is why logging state immediately after a setter may show the old value.
-
-I use functional updaters when calculating from previous state, and read the result on the next render.
+React state updates are scheduled rather than immediately changing the state variable in the current render. React can queue and batch updates to reduce unnecessary renders. That is why reading state immediately after a setter may show the old value. We use a functional updater when calculating the next value from previous state.
 
 <a id="qa-02-037"></a>
 ### 2.37. When should you split a React component into smaller components?
 
 **Interview Answer:**
 
-I split a component when it has multiple responsibilities, repeated UI, or independent state that makes it difficult to understand or test.
-
-For example, a dashboard can have separate filter, table, and pagination components.
-
-I avoid splitting every small element automatically because excessive abstraction can also make the code harder to follow.
+We should split a React component when it has multiple responsibilities, repeated UI, independent state, or logic that becomes difficult to maintain and test. For example, a dashboard can be divided into filters, a table, and pagination. There is no fixed line-count threshold; the goal is **separation of concerns and reusability** without excessive abstraction.
 
 <a id="qa-02-038"></a>
 ### 2.38. Why are inline ref callbacks or functions not recommended?
 
 **Interview Answer:**
 
-An inline callback ref has a new function identity on each render. React may detach the previous callback ref and attach the new one, even if the DOM node remains the same.
-
-If this causes repeated imperative work, I use a stable callback or an object ref.
-
-I also ensure any callback-ref cleanup is correct.
+An inline callback ref creates a new function reference on every render. React can detach the old ref callback and attach the new one even if the DOM node has not changed. When this causes unnecessary work, we can use an object ref or a stable callback with `useCallback`. Inline callbacks are not inherently wrong when the extra work is negligible.
 
 <a id="qa-02-039"></a>
 ### 2.39. What is a wrapper component?
 
 **Interview Answer:**
 
-A wrapper component composes other components and adds behavior or structure around them, such as layout, authorization, or error handling. It usually accepts `children` and renders them inside its own UI.
-
-For example, a protected route wrapper can show its children when authenticated and redirect otherwise.
+A wrapper component surrounds other components to provide reusable structure or behavior, such as a layout, authorization check, or error boundary. It commonly accepts the `children` prop and renders it within its own structure. For example, a protected route wrapper can render its children only when the user is authenticated.
 
 <a id="qa-02-040"></a>
 ### 2.40. What is the children prop in React, and why is it useful?
 
 **Interview Answer:**
 
-`children` is the prop representing the content nested between a component's opening and closing JSX tags. It allows reusable components to accept arbitrary content without knowing its details.
-
-For example, a Card can render its own border and layout while displaying whatever content the caller provides inside it.
+The `children` prop represents content placed between a component's opening and closing JSX tags. It allows a component to accept and render arbitrary content without knowing its details. For example, a Card can provide a common layout and border while displaying different child content through composition.
 
 <a id="qa-02-041"></a>
 ### 2.41. What is forwardRef, and when do you need it?
 
 **Interview Answer:**
 
-A ref lets a parent access a child's DOM node or an exposed imperative handle. In React 18 and earlier, function components commonly use `forwardRef` to receive and pass that ref.
-
-React 19 supports receiving `ref` as a prop directly in function components. I expose refs only when imperative access, such as focusing an input, is necessary.
+`forwardRef()` allows a function component in React 18 and earlier to receive a ref from its parent and forward it to a DOM node or expose an imperative handle. It is useful for operations such as focusing an input. In **React 19**, function components can receive `ref` directly as a prop, so `forwardRef` is no longer necessary for new function components targeting that version.
 
 <a id="qa-02-042"></a>
 ### 2.42. What is the difference between an Element and a Component?
 
 **Interview Answer:**
 
-A component is a function or class that defines reusable UI behavior. A React element is an immutable description of what to render, created by JSX or an element-creation API.
-
-For example, `Button` is a component type, while `<Button label="Save" />` is a React element describing an instance of that type.
+A React element is an immutable JavaScript object that describes what should appear in the UI. A React component is a reusable function or class that defines UI and behavior and returns renderable output. For example, `Button` is a component type, whereas `<Button label="Save" />` is an element describing what React should render.
 
 <a id="qa-02-043"></a>
 ### 2.43. What goes wrong when you use an array index as a key and reorder the list?
 
 **Interview Answer:**
 
-If I use an array index as a key and reorder or insert items, the same key may now refer to different data.
-
-React can preserve a component's state at that position, causing an input value or selected status to appear on the wrong item. Stable data IDs avoid this identity mismatch.
-
-For example, when a user is inserted at the beginning of an editable list, using a stable user ID lets React associate the existing row state with the correct user.
+Using array indexes as keys can cause incorrect component identity when items are inserted, removed, or reordered. The same index may then represent different data, and React may preserve local state for the wrong item. We should use stable IDs for dynamic lists; indexes are generally acceptable only when the list is static and its order never changes.
 
 <a id="qa-02-044"></a>
 ### 2.44. What is the `key` prop and why is it important?
 
 **Interview Answer:**
 
-The `key` prop tells React which element corresponds to which sibling across renders. Stable keys help React preserve the correct component state when items move, appear, or disappear.
-
-I use IDs unique among siblings rather than random values or indexes for dynamic lists. Keys are React metadata, not ordinary props received by the child.
-
-For example, when a user is inserted at the beginning of an editable list, using a stable user ID lets React associate the existing row state with the correct user.
+The `key` prop is a special React attribute used to identify siblings across renders. Stable keys help React reconcile lists efficiently and preserve each item's correct component state. Keys must be unique among siblings, not across the entire application, and are not received as ordinary props by the child component.
 
 **Optional coding illustration:**
 ```jsx
@@ -2713,735 +2612,643 @@ For example, when a user is inserted at the beginning of an editable list, using
 
 **Interview Answer:**
 
-When I initialize state from props, the initializer runs when that state is created; later prop changes do not automatically synchronize the state.
-
-This can lead to stale or duplicated data. I derive the value directly from props unless I deliberately need an independent editable copy or a reset mechanism such as a changed key.
+When state is initialized from props, React uses the prop value as the initial state, but later prop changes do not automatically update that state. This can create stale or duplicated data. We should derive values directly from props unless we intentionally need an independent editable copy, or use a changed key when we need to reset the component.
 
 <a id="qa-02-046"></a>
 ### 2.46. Should you dispatch another action inside a reducer?
 
 **Interview Answer:**
 
-No, I should not dispatch another action from inside a reducer. A reducer must be a pure function: given the existing state and an action, it returns the updated state without side effects.
-
-If one action needs to trigger more work, I would do it in an event handler, an effect, or Redux middleware such as a thunk or listener middleware.
+No. A reducer should be a pure function that receives state and an action and returns the next state without side effects. Dispatching another action inside a reducer violates this principle and is not allowed in Redux reducers. Additional actions or asynchronous work should be handled in event handlers, Effects, or Redux middleware such as thunks or listener middleware.
 
 <a id="qa-02-047"></a>
 ### 2.47. What can cause a React component to re-render unexpectedly?
 
 **Interview Answer:**
 
-Unexpected renders can come from parent updates, changed Context values, external-store subscriptions, local state, or unstable prop references.
-
-I use React DevTools Profiler to determine the actual trigger. I then consider state colocation, narrower subscriptions, or memoization where there is evidence of unnecessary work.
+A component can re-render when its parent renders, its state changes, a Context it consumes changes, or an external-store subscription reports a new value. New object or function props may also prevent memoized components from skipping a render. We can use React DevTools Profiler to identify the cause before applying targeted optimization.
 
 <a id="qa-02-048"></a>
 ### 2.48. Can you explain difference between `key`-based remounting and conditional rendering?
 
 **Interview Answer:**
 
-Changing a key forces React to treat a component as a new identity, which discards its previous local state. Conditional rendering removes a component when its condition becomes false, also unmounting it if the component is absent from the tree.
-
-If the same component remains at the same position with the same key, state can be preserved.
-
-I use keys for deliberate identity resets.
+Key-based remounting deliberately changes a component's identity by changing its key, causing React to discard its old state and mount a new instance. Conditional rendering decides whether a component is present in the tree; when it is removed, its state is also discarded. If the same type and key remain at the corresponding position, React can preserve state across conditional branches.
 
 <a id="qa-02-049"></a>
 ### 2.49. Can you explain conditional rendering in React?
 
 **Interview Answer:**
 
-Conditional rendering means choosing what UI to display based on state, props, or another expression.
-
-I use early returns or `if` statements for larger branches, a ternary for two alternatives, and boolean `&&` for optional content. I make numeric conditions explicitly boolean so an empty count does not accidentally render zero.
+Conditional rendering means displaying different UI based on props, state, or another condition. We can use `if` statements, early returns, ternary operators, or the logical `&&` operator. For example, we can show a loading indicator while data is being fetched and display the results afterward. With `&&`, use an explicit boolean condition to avoid accidentally rendering `0`.
 
 <a id="qa-02-050"></a>
 ### 2.50. What is a function component in React?
 
 **Interview Answer:**
 
-A function component is a JavaScript function that accepts props and returns React nodes describing its UI. It can manage state and synchronize with external systems through Hooks.
-
-I prefer function components for new React code because they work naturally with composition and custom Hooks.
+A function component is a JavaScript function that accepts props and returns React nodes describing the UI. It can manage state and synchronize with external systems using Hooks such as `useState` and `useEffect`. Function components are generally preferred for new React code because they support composition and custom Hooks.
 
 <a id="qa-02-051"></a>
 ### 2.51. Given users = \[{id:1, active:true}, {id:2, active:false}\], find all active user IDs?
 
 **Interview Answer:**
 
-I would filter the users to keep those with `active: true`, then map the result to their IDs: `users.filter(user => user.active).map(user => user.id)`. For the given input, the result is `[1]`.
+We use `filter()` to select users whose `active` property is true and then `map()` to extract their IDs. For the given input, the result is `[1]`. Neither operation mutates the original array.
 
-This is a declarative approach and does not mutate the original array.
+**Optional coding illustration:**
+```jsx
+const users = [{ id: 1, active: true }, { id: 2, active: false }];
+const activeIds = users.filter(user => user.active).map(user => user.id);
+// [1]
+```
 
 <a id="qa-02-052"></a>
 ### 2.52. How do you pass data child → parent?
 
 **Interview Answer:**
 
-A child cannot directly update its parent's state. Instead, the parent passes a callback prop, and the child calls it with the new value or event.
+Data can be passed from a child to its parent by passing a **callback function** from the parent as a prop. The child calls the callback with the required data, and the parent decides how to update its state. This follows React's unidirectional data flow because state ownership remains with the parent.
 
-For example, a search input can call `onSearchChange(value)`, while its parent owns the search state and decides how to update it.
+**Optional coding illustration:**
+```jsx
+function Parent() {
+  const [name, setName] = useState('');
+  return <Child onNameChange={setName} />;
+}
+
+function Child({ onNameChange }) {
+  return <button onClick={() => onNameChange('John')}>Update</button>;
+}
+```
 
 <a id="qa-02-053"></a>
 ### 2.53. How do you prevent prop explosion in complex components?
 
 **Interview Answer:**
 
-I reduce prop explosion by separating responsibilities into smaller components and using composition or `children` for customizable content. I group related data into a meaningful object when that improves the API, and use Context for genuinely shared values.
-
-I avoid replacing a long prop list with a single unstructured configuration object that hides the same complexity.
+Prop explosion occurs when a component receives too many props, making its interface difficult to maintain and reuse. We can reduce it by splitting components, grouping related props into meaningful objects, using composition, and using Context or Redux for genuinely shared state. Custom Hooks can help separate reusable logic from UI; a large unstructured configuration object may simply hide the same complexity.
 
 <a id="qa-02-054"></a>
 ### 2.54. How do you update arrays inside state?
 
 **Interview Answer:**
 
-I treat arrays in React state as immutable. To add an item I use `setItems(prev => [...prev, item])`; to remove one I use `filter()`, and to update an item I use `map()`.
+Arrays in React state should be updated immutably. We use the spread operator to add items, `filter()` to remove items, and `map()` to update items. These operations create new array references without modifying the original state. We should also create a new object when updating an object inside the array.
 
-I avoid mutating the original array with `push`, `splice`, or direct index assignment because React relies on new references to detect changes reliably.
-
-For example, when changing a user’s name, I return a new object with `{ ...user, name: newName }` rather than mutate the existing object.
+**Optional coding illustration:**
+```jsx
+setItems(prev => [...prev, newItem]); // Add
+setItems(prev => prev.filter(item => item.id !== id)); // Remove
+setItems(prev => prev.map(item =>
+  item.id === id ? { ...item, name: 'John' } : item
+)); // Update
+```
 
 <a id="qa-02-055"></a>
 ### 2.55. How do you update nested objects inside state?
 
 **Interview Answer:**
 
-For nested state, I create new objects along the path being updated while preserving unchanged fields.
+In React, we update nested state objects immutably using the spread operator. Instead of directly modifying existing state, we create a new object at every nested level affected by the update while preserving the remaining properties. This creates a new reference so React can detect the change. For complex nested state, we can use `useReducer` to organize updates or Immer to simplify them.
 
-For example, `setUser(prev => ({ ...prev, address: { ...prev.address, city } }))`. This preserves immutability. If updates become deeply nested, I consider restructuring state or using Immer to make the update clearer.
+**Optional coding illustration:**
+```jsx
+setUser(prev => ({
+  ...prev,
+  address: {
+    ...prev.address,
+    city: 'Mumbai'
+  }
+}));
+```
 
 <a id="qa-02-056"></a>
 ### 2.56. How would you create React class components without ES6?
 
 **Interview Answer:**
 
-Older React versions supported `React.createClass` for defining components without ES6 classes.
-
-It used an object with methods such as `render` and `getInitialState`. That API is legacy; for a maintained modern application I use a function component or an ES6 class where necessary.
+Before ES6 classes, React supported creating class-like components using `React.createClass()`, which accepted an object containing methods such as `render` and `getInitialState`. This API was removed from React 16; the separate `create-react-class` package exists for legacy code. Modern React generally uses function components or ES6 classes.
 
 <a id="qa-02-057"></a>
 ### 2.57. How would you use and update the state object?
 
 **Interview Answer:**
 
-I read the current state to describe the UI and update it through React's state API. In a function component, I use the setter returned by `useState`; in a class, I use `this.setState`.
+We use `useState` to manage state objects in function components. When updating an object, we create a new object with the spread operator, preserve unchanged properties, and pass it to the setter. If the update depends on previous state, we use a functional updater. Unlike class `setState()`, a `useState` setter replaces the state rather than merging it automatically.
 
-For updates that depend on previous state, I use an updater function and avoid mutating state objects directly.
+**Optional coding illustration:**
+```jsx
+const [user, setUser] = useState({ name: 'John', age: 25 });
+setUser(prev => ({ ...prev, age: 26 }));
+```
 
 <a id="qa-02-058"></a>
 ### 2.58. Is it ref argument available for all functions or class components?
 
 **Interview Answer:**
 
-In older React versions, refs are not ordinary props for function components; a function needs `forwardRef` to receive the forwarded ref argument. A class component ref normally points to its instance.
-
-React 19 lets function components receive `ref` as a prop. I distinguish these behaviors by React version and component type.
+Refs are not automatically available as a separate argument to all components. In React 18 and earlier, ordinary function components needed `forwardRef` to receive a forwarded ref; in React 19, they can receive `ref` as a prop. A ref attached to a class component refers to its instance and is not passed as an ordinary prop to that class.
 
 <a id="qa-02-059"></a>
 ### 2.59. Must prop be named as render for render props?
 
 **Interview Answer:**
 
-No. A render prop is any prop whose function value is called to determine rendered output. It can be named `render`, `children`, or another meaningful name.
-
-The important part is the contract: the component supplies data or behavior and the function returns the UI to display.
-
-For example, a component that tracks mouse position can pass the current coordinates to a render function supplied by its consumer.
+No. The prop in the render props pattern does not have to be named `render`. It can have any name, such as `children`, `renderContent`, or `renderItem`. The important thing is that the component receives a function through a prop and calls it to determine what to render.
 
 <a id="qa-02-060"></a>
 ### 2.60. What is a reducer, and how does it manage state?
 
 **Interview Answer:**
 
-A reducer is a pure function that accepts the current state and an action and returns the next state. The action describes what happened, and the reducer determines how the state should change.
-
-For example, a shopping cart reducer can handle add, remove and quantity-change actions. I would use `useReducer` when related state transitions become difficult to manage with several independent state setters.
+A reducer is a function that takes the current state and an action and returns the next state. With `useReducer`, we dispatch an action, React calls the reducer, and React schedules a render with the resulting state when it changes. Reducers are useful for complex state with multiple related transitions because they centralize the update logic.
 
 <a id="qa-02-061"></a>
 ### 2.61. How would you manage the visibility of a modal or sidebar shared between components?
 
 **Interview Answer:**
 
-I would keep the visibility state in the nearest common parent of the components that need to open or close the modal. The parent passes the current visibility and callbacks to its children.
-
-For example, a toolbar button can call `setIsOpen(true)` while the modal calls `setIsOpen(false)` when dismissed. If unrelated parts of the application need to control the same modal, I would consider a dedicated Context or external store.
+I would keep the modal or sidebar visibility in the nearest common ancestor of the components that need to control it. The parent passes the current visibility and open/close callbacks through props. If many distant components need access, I would use a dedicated Context or shared store instead of maintaining multiple independent visibility states.
 
 <a id="qa-02-062"></a>
 ### 2.62. Do React list keys need to be unique across the entire application?
 
 **Interview Answer:**
 
-No.
-
-A key needs to be unique only among sibling elements in the same rendered list. I typically use a stable database ID rather than an array index for lists that can change order.
-
-For example, when a user is inserted at the beginning of an editable list, using a stable user ID lets React associate the existing row state with the correct user.
+No. React keys only need to be unique among siblings in the same list or reconciliation group. Different lists can reuse the same keys without conflict. The keys should also be stable across renders, so we normally use IDs from the data.
 
 <a id="qa-02-063"></a>
 ### 2.63. What causes re-renders in React, and how can you reduce unnecessary ones?
 
 **Interview Answer:**
 
-React can render a component because its state changes, its parent renders, its consumed Context changes, or an external subscription updates. I reduce unnecessary work by keeping state near its consumers, splitting Context where appropriate, and using stable props and memoization for expensive components.
-
-I verify the bottleneck with profiling before optimizing.
+A React component can re-render when its state changes, its parent renders, or a Context or external store it consumes changes. We can reduce unnecessary renders by keeping state local, maintaining stable props where needed, splitting Contexts, and using `React.memo`, `useMemo`, or `useCallback` appropriately. Re-rendering is normal, so we should optimize only when measurements show a problem.
 
 <a id="qa-02-064"></a>
 ### 2.64. Where is state stored in a React application?
 
 **Interview Answer:**
 
-React owns component state and associates it with the component's identity and position in the rendered tree. A state variable in a function is the snapshot provided for that render, not the persistent storage itself.
-
-State can also live in an external store or a server-data cache when the application's requirements justify it.
+React stores component state internally in memory, associated with the component's identity in the React tree. Internally, React uses its **Fiber data structure** to preserve state across renders. State is not automatically saved in localStorage, sessionStorage, or a database, so refreshing the application normally resets it unless we explicitly persist it.
 
 <a id="qa-02-065"></a>
 ### 2.65. What are default props and PropTypes?
 
 **Interview Answer:**
 
-Default props provide fallback values when a parent does not supply a prop.
-
-In function components, I generally use default parameter values. PropTypes were used for runtime prop validation in older React projects; for modern apps, TypeScript is commonly preferred, and React 19 removed built-in prop-type checking.
+Default props provide fallback values when a prop is missing or `undefined`. PropTypes historically validate expected prop types at runtime and report development warnings. In React 19, built-in PropTypes checks were removed, and function components should use JavaScript default parameters instead of `defaultProps`; class components still support `defaultProps`. TypeScript or Flow can provide static type checking.
 
 <a id="qa-02-066"></a>
 ### 2.66. What are React elements vs React components?
 
 **Interview Answer:**
 
-A React component is a reusable definition of UI, usually a function or class. An element is the object that describes a component or host element at a particular point in the UI tree.
-
-JSX such as `<UserCard name="Asha" />` creates an element; React evaluates its component type as part of rendering.
+A React element is an immutable JavaScript object describing what should be rendered, including its type and props. A React component is a reusable function or class that defines UI and behavior and returns renderable output. When a component re-renders, React can produce new elements and reconcile them with the previous output to update the DOM where necessary.
 
 <a id="qa-02-067"></a>
 ### 2.67. What are stateful components?
 
 **Interview Answer:**
 
-A stateful component owns or manages data that changes over time and affects its rendered output.
-
-For example, a counter stores its current count and updates it when a button is clicked. Function components use Hooks such as `useState` or `useReducer`, and class components use `this.state` and `setState`.
+Stateful components are components that manage their own state, which can change over time and affect their rendered output. Function components use Hooks such as `useState` or `useReducer`, while class components use `this.state` and `this.setState()`. A counter or an interactive form is a common example.
 
 <a id="qa-02-068"></a>
 ### 2.68. What are presentational vs container components?
 
 **Interview Answer:**
 
-A presentational component focuses on how data is displayed, while a container handles data fetching, state, and business logic. This separation improves reuse and testing.
-
-In modern React, I can often extract the container logic into a custom Hook and keep the visual component focused on presentation.
+Presentational components focus on how the UI looks and usually receive data and callbacks through props. Container components focus on fetching data, managing state, and coordinating business logic. Separating these responsibilities can improve reusability and testing. In modern React, custom Hooks often handle logic that was previously placed in container components.
 
 <a id="qa-02-069"></a>
 ### 2.69. What are render props?
 
 **Interview Answer:**
 
-Render props share behavior through a function prop. A component manages logic and calls that function with useful data, allowing its consumer to decide what UI is rendered.
+Render props is a React design pattern in which a component receives a function as a prop and invokes it to determine what to render. It separates reusable state and behavior from UI presentation, allowing different UIs to reuse the same logic. For example, a counter component can provide `count` and `increment` to a render function that chooses how to display them.
 
-For example, a mouse-position tracker can supply coordinates to different visualizations. Custom Hooks often provide the same logic reuse with less nesting.
+**Optional coding illustration:**
+```jsx
+function Counter({ render }) {
+  const [count, setCount] = useState(0);
+  return render({ count, increment: () => setCount(c => c + 1) });
+}
+
+function App() {
+  return (
+    <Counter render={({ count, increment }) => (
+      <button onClick={increment}>Count: {count}</button>
+    )} />
+  );
+}
+```
 
 <a id="qa-02-070"></a>
 ### 2.70. What are the guidelines to be followed for writing reducers?
 
 **Interview Answer:**
 
-I keep reducers pure: the same state and action should produce the same result. I do not perform API requests or mutate the existing state inside a plain reducer.
-
-Redux Toolkit lets me write mutation-like code safely because Immer handles immutable updates.
+Reducers should be pure and predictable functions that take the current state and an action and return the next state. They should not directly mutate previous state, perform API calls or other side effects, or generate nondeterministic values. We return the existing state for unhandled actions where appropriate and use immutable updates for changes. Redux Toolkit allows mutation-like syntax inside its Immer-powered draft reducers.
 
 <a id="qa-02-071"></a>
 ### 2.71. What are the problems of using render props with pure components?
 
 **Interview Answer:**
 
-A render prop is often a function. If I create that function inline, its reference changes every time the parent renders, so a PureComponent or memoized component may no longer skip the render.
-
-When this is a measured problem, I can use a stable class method or `useCallback` with the correct dependencies.
-
-For example, a component that tracks mouse position can pass the current coordinates to a render function supplied by its consumer.
+A render function defined inline receives a new reference every time its parent renders. Since `PureComponent` and `React.memo` use shallow prop comparisons by default, the new function prop can defeat their ability to skip unnecessary renders. We can use stable callback references when useful or prefer custom Hooks for sharing logic, rather than memoizing everything automatically.
 
 <a id="qa-02-072"></a>
 ### 2.72. What happens if a component wrapped in `memo()` has its own state changes?
 
 **Interview Answer:**
 
-A memoized component can still re-render when its own state or consumed Context changes. `React.memo` primarily allows React to skip parent-driven renders when props are unchanged.
-
-It does not freeze the component. A state update to an identical value may still be skipped by React.
+`React.memo()` can skip re-rendering a component when its parent renders and its props have not changed. However, it does not prevent a component from re-rendering when its own state changes or a Context it consumes changes. It is a **performance optimization for parent-driven renders**, not a way to freeze the component.
 
 <a id="qa-02-073"></a>
 ### 2.73. Why should we not update the state directly?
 
 **Interview Answer:**
 
-Directly mutating state can change an existing render snapshot and may leave React with the same object reference, so it cannot reliably detect the intended update.
-
-I use a setter and return a new object or array.
-
-For example, `setItems(prev => [...prev, newItem])` safely adds an item without mutating the existing array.
+We should not directly update React state because React treats state as an immutable snapshot and uses equality checks to detect changes. Mutating an object and passing back the same reference may cause React to skip a necessary render and can corrupt earlier snapshots. Instead, we create a new value and update it through a state setter or dispatch.
 
 <a id="qa-02-074"></a>
 ### 2.74. What is `createSlice()` and what does it contain? (name, initialState, reducers)?
 
 **Interview Answer:**
 
-`createSlice` accepts an object with: `name`: A string used as prefix for action types. `initialState`: The initial state value. `reducers`: An object mapping action names to reducer functions (or `prepare` callbacks).
+`createSlice()` is a Redux Toolkit function that simplifies creating Redux state logic. It accepts a slice `name`, `initialState`, and `reducers` that define how state changes. It automatically generates a reducer and corresponding action creators, and uses Immer to support immutable updates with mutation-like syntax. We can also use `extraReducers` to handle actions defined elsewhere.
 
-Each reducer function receives `state` and `action` and can mutate the state (thanks to Immer). `extraReducers` (optional): Allows responding to actions not defined in the slice (for example, from `createAsyncThunk`).
+**Optional coding illustration:**
+```jsx
+const counterSlice = createSlice({
+  name: 'counter',
+  initialState: { count: 0 },
+  reducers: {
+    increment(state) { state.count += 1; }
+  }
+});
+```
 
 <a id="qa-02-075"></a>
 ### 2.75. What is an updater function? Should an updater function be used in all cases?
 
 **Interview Answer:**
 
-An updater function receives the pending previous state and returns the next state.
+An updater function is a function passed to a state setter that receives the previous pending state and returns the next state, such as `setCount(prev => prev + 1)`. We use it when the next value depends on the previous value, especially when updates may be batched. It is not required when setting an independent value, such as `setIsOpen(false)`.
 
-For example, `setCount(prev => prev + 1)` is useful when the new value depends on the old value, especially with batched updates.
-
-I use a direct value for independent replacements such as `setOpen(false)`; an updater is not necessary in every case.
+**Optional coding illustration:**
+```jsx
+setCount(prev => prev + 1); // Depends on previous state
+setIsOpen(false); // Independent value
+```
 
 <a id="qa-02-076"></a>
 ### 2.76. What is colocation in React?
 
 **Interview Answer:**
 
-Colocation means keeping related code and state as close as possible to where they are used. In React, I keep a component’s local state, styles, tests and feature-specific helpers near that component.
-
-For example, a search input’s text should remain local if no other screen needs it. I lift state or extract shared logic only when there is a genuine sharing requirement. This makes changes easier to understand and reduces unnecessary global dependencies.
+Colocation means keeping state, logic, and related code as close as possible to the components that use them. For example, a modal's open state should remain in the modal or its closest controlling parent rather than being placed in global state unnecessarily. This reduces coupling, simplifies maintenance, and can limit unnecessary rendering.
 
 <a id="qa-02-077"></a>
 ### 2.77. What is composition vs inheritance in React?
 
 **Interview Answer:**
 
-Composition builds complex components by combining smaller components through props and `children`. Inheritance would share behavior through a class hierarchy. React generally favors composition because it makes dependencies and customization explicit.
-
-I extract reusable stateful logic into Hooks and reusable pure logic into ordinary functions.
+Composition means building complex UI by combining smaller reusable components through props and `children`. Inheritance means extending another class to reuse behavior. React generally prefers composition because it provides more flexible component relationships and avoids rigid inheritance hierarchies. Reusable stateful logic can also be shared through custom Hooks.
 
 <a id="qa-02-078"></a>
 ### 2.78. What is flux?
 
 **Interview Answer:**
 
-Flux is an application architecture (not a framework or library) designed by Facebook to manage data flow in React applications. It was created as an alternative to the traditional MVC (Model-View-Controller) pattern, and it emphasizes a unidirectional data flow to make state changes easier to reason about and easier to debug.
-
-Flux complements React by organizing the way data moves through your application, especially in large-scale or complex projects.
+Flux is an application architecture based on **unidirectional data flow**. In the original Flux pattern, views trigger actions, a dispatcher sends them to stores, stores update their data, and views receive the updated state. This makes changes easier to trace. Redux is inspired by Flux but uses a centralized store and reducers rather than the original Flux dispatcher pattern.
 
 <a id="qa-02-079"></a>
 ### 2.79. What is Hot Module Replacement (HMR)? Why does it matter for React development?
 
 **Interview Answer:**
 
-HMR swaps updated modules in a running app without a full page reload, preserving component state during development (for example, keeping a form's typed input while you tweak its styling), dramatically speeding up the dev feedback loop.
+Hot Module Replacement, or HMR, allows a development server to replace changed modules without reloading the entire page. React Fast Refresh builds on this idea and can preserve component state when edits are compatible. It provides faster development feedback, although some changes require a remount or full reload. HMR is a development feature, not a production rendering optimization.
 
 <a id="qa-02-080"></a>
 ### 2.80. What is prop inversion of control?
 
 **Interview Answer:**
 
-Prop inversion of control means giving a component's consumer control over a particular behavior or rendered section instead of hardcoding every decision inside the component.
-
-For example, a table can accept a function for rendering each row. This improves flexibility but requires a clear API so consumers do not need to know internal implementation details.
+Prop inversion of control means allowing the caller to decide part of a component's behavior or UI through props rather than hardcoding that decision inside the component. We can achieve this using callbacks, render props, or `children`. For example, a reusable list can accept a `renderItem` function so each caller controls how items are displayed.
 
 <a id="qa-02-081"></a>
 ### 2.81. What is prop type narrowing with discriminated unions (conceptually, even pre-TS)?
 
 **Interview Answer:**
 
-A discriminated union defines multiple valid versions of a component’s props, distinguished by a common literal field. TypeScript uses that field to narrow the available properties.
-
-For example, a component with `variant: "link"` can require an `href`, while `variant: "button"` can require an `onClick`. This prevents consumers from passing invalid combinations and makes the component API more predictable.
+Prop type narrowing uses a common discriminant property to determine which set of props is valid. For example, a component with `kind: 'link'` requires `href`, while `kind: 'button'` requires an `onClick` handler. TypeScript discriminated unions enforce these combinations and narrow the available properties inside conditional branches. In plain JavaScript, the same design can be implemented with conditional checks and runtime validation.
 
 <a id="qa-02-082"></a>
 ### 2.82. What is server state vs client state?
 
 **Interview Answer:**
 
-Client state represents UI-owned data such as selected tabs, open dialogs, and draft values. Server state represents remote data that may become stale or change outside the application.
-
-I manage local UI state with React or a client store, and use a server-state solution such as TanStack Query or RTK Query for caching, fetching, and invalidation.
+Server state is data owned by the backend and retrieved through APIs, such as user profiles, products, or database records. It often requires caching, synchronization, and refetching. Client state is data managed within the frontend, such as modal visibility, form inputs, or a selected theme. We commonly use TanStack Query or RTK Query for server state and `useState`, `useReducer`, Context, or Redux for client state. The difference is **data ownership**, not execution speed.
 
 <a id="qa-02-083"></a>
 ### 2.83. What is a consumer?
 
 **Interview Answer:**
 
-A Consumer is a React component that subscribes to context changes. It requires a function as a child which receives current context value as argument and returns a react node.
-
-The value argument passed to the function will be equal to the value prop of the closest Provider for this context above in the tree.
-
-Lets take a simple example.
+A Context consumer is a component that reads the value provided by the nearest matching Context provider in the React tree. Function components typically use `useContext(MyContext)`, while legacy code can use `<MyContext.Consumer>` with a render function. Class components can also use `contextType`. If no matching provider exists, the Context's default value is used.
 
 <a id="qa-02-084"></a>
 ### 2.84. What is test isolation, and why does it matter for React component tests?
 
 **Interview Answer:**
 
-Test isolation means each test runs with its own predictable setup and does not depend on the state left by another test. In React tests, I create fresh providers or stores, reset mocks, and clean up subscriptions and timers.
-
-This prevents order-dependent failures and makes it easier to reproduce bugs.
+Test isolation means each component test runs independently without depending on the state or execution order of other tests. We reset mocks, create fresh stores or providers, and clean up rendered components and side effects between tests. This makes failures reproducible and prevents one test's changes from affecting another test.
 
 <a id="qa-02-085"></a>
 ### 2.85. What is the "render in a loop with composition" pattern vs a monolithic configurable component?
 
 **Interview Answer:**
 
-Instead of creating one large component with many configuration flags, I can compose smaller reusable components and render them from a list of data.
-
-For example, I map field definitions to individual form-field components. This improves separation of concerns, although I avoid introducing a generic abstraction before repeated behavior is clear.
+Rendering in a loop with composition means mapping data to smaller reusable components, each receiving the content and behavior it needs. A monolithic configurable component instead handles many variations through a large set of options and conditional logic. Composition often improves readability and flexibility, while a single configurable component may be simpler for a small, consistent set of variants.
 
 <a id="qa-02-086"></a>
 ### 2.86. What are the advantages and trade-offs of a React SPA?
 
 **Interview Answer:**
 
-A React SPA provides fast client-side navigation and can maintain shared UI state without full page reloads. Its trade-offs include larger initial JavaScript downloads, client-side routing configuration, and potential SEO or accessibility challenges.
-
-I mitigate these with code splitting, accessible navigation, caching, and server rendering or prerendering where needed.
+A React single-page application loads an application shell and updates views through client-side routing without a full document reload on every navigation. It provides smooth interactions, reusable UI, and persistent client-side state between routes. Trade-offs include initial JavaScript loading, SEO and first-render challenges with purely client-rendered pages, and additional routing and data-management complexity. SSR, prerendering, and code splitting can help address these limitations.
 
 <a id="qa-02-087"></a>
 ### 2.87. What is the difference between `interface` and `type` for defining props? When does it matter?
 
 **Interview Answer:**
 
-Both TypeScript interfaces and type aliases can describe component props. Interfaces support declaration merging and extension, while type aliases can directly represent unions and intersections.
-
-I use a discriminated union when props must support mutually exclusive variants. For a simple object-shaped props contract, either is usually appropriate.
+Both TypeScript `interface` and `type` can describe React component props. Interfaces support declaration merging and are commonly extended for object-shaped contracts. Type aliases can describe unions, intersections, and other types, making them useful for discriminated union props. For simple object props, either is appropriate; consistency and the required type features matter most.
 
 <a id="qa-02-088"></a>
 ### 2.88. What is the difference between `setState()` and `replaceState()` methods?
 
 **Interview Answer:**
 
-`setState()` in a class component shallowly merges the supplied partial state with existing state. `replaceState()` was a legacy API used to replace the entire state object and is not a modern React class API.
-
-In a function component, a `useState` setter replaces its value, so I explicitly preserve fields that should remain unchanged.
+In class components, `setState()` shallowly merges the supplied partial state with the existing state. The old `replaceState()` API replaced the entire state object rather than merging it. `replaceState()` is a legacy API and is not available on modern `React.Component`; use `setState()` for class components. In function components, `useState` setters replace their state value by design.
 
 <a id="qa-02-089"></a>
 ### 2.89. What is the difference between normalized and nested state shape in a global store?
 
 **Interview Answer:**
 
-Nested state stores related entities inside one another, which can be intuitive but creates deep updates and duplicate data. Normalized state stores entities by ID and represents relationships using those IDs.
-
-For complex shared collections, normalization simplifies updates and selectors. For simple local UI state, a nested structure may be perfectly reasonable.
+Nested state stores related objects inside one another, which can be easy to read but may duplicate entities and complicate updates. Normalized state stores entities by their IDs and represents relationships using those IDs. This makes shared data easier to update consistently and reduces duplication. In Redux Toolkit, `createEntityAdapter()` can help manage normalized collections.
 
 <a id="qa-02-090"></a>
 ### 2.90. What are headless components?
 
 **Interview Answer:**
 
-A headless component provides reusable behavior and often accessibility features without imposing a visual design.
-
-For example, a headless select can manage keyboard navigation and selection while the consumer controls the markup and styling. This is useful for building consistent behavior across differently styled design systems.
+Headless components provide reusable state and behavior without prescribing a specific visual appearance. They expose data, actions, or accessibility-related behavior through render props, Hooks, or other composition APIs, allowing the caller to customize the UI. For example, a headless dropdown can manage selection and keyboard interaction while leaving styling to the application.
 
 <a id="qa-02-091"></a>
 ### 2.91. What is the provider pattern?
 
 **Interview Answer:**
 
-The provider pattern wraps part of the component tree and makes shared data or behavior available through Context.
-
-For example, an AuthProvider can expose the signed-in user and login actions. Consumers access that data without intermediate components forwarding props. I keep providers scoped to the parts of the tree that need them.
+The provider pattern allows shared values or services to be made available to a subtree of components. In React, we commonly use a Context provider at an appropriate level and consume the value with `useContext`. It helps avoid unnecessary prop drilling and supports shared concerns such as authentication, theme, or localization. We should scope providers to the components that actually need them.
 
 <a id="qa-02-092"></a>
 ### 2.92. What is the purpose of callback function as an argument of `setState()`?
 
 **Interview Answer:**
 
-Class component `setState` can take a callback that runs after the state update is committed.
-
-I use it when I need to perform work after a class component updates. In function components, I generally use an Effect to respond to relevant committed state changes.
+In a class component, `this.setState(updates, callback)` accepts an optional second argument that runs after the state update has been committed. It is useful when we need to perform an operation after the updated state is available. This is different from the functional updater, which computes the next state. `useState` setters do not support this second callback; an Effect can synchronize with committed state when appropriate.
 
 <a id="qa-02-093"></a>
 ### 2.93. What is the recommended approach of removing an array element in React state?
 
 **Interview Answer:**
 
-I remove an item from a state array with `filter()` and pass the resulting array to the state setter, for example `setItems(prev => prev.filter(item => item.id !== id))`.
+To remove an element from an array stored in React state, we use `filter()` to create a new array excluding the unwanted element, then pass it to the state setter. This maintains immutability and gives React a new reference. We avoid calling `splice()` directly on the state array because it mutates the original array.
 
-This creates a new array without modifying existing state and works well with queued updates because it uses the pending previous value.
+**Optional coding illustration:**
+```jsx
+setItems(prev => prev.filter(item => item.id !== id));
+```
 
 <a id="qa-02-094"></a>
 ### 2.94. What is the render props pattern?
 
 **Interview Answer:**
 
-The render-props pattern lets a component share logic by accepting a function that returns UI. The component owns behavior, such as fetching or tracking a value, and calls the supplied function with the necessary data.
-
-It is a composition technique; I often use custom Hooks instead when only stateful logic needs to be shared.
+The render props pattern shares reusable component logic by passing a function as a prop. The component manages its internal state or behavior and calls the function with the relevant values; the caller decides what UI to render. This separates logic from presentation, allowing different UIs to reuse the same behavior. Custom Hooks are often preferred when the shared logic does not need a wrapper component.
 
 <a id="qa-02-095"></a>
 ### 2.95. What is the risk of trusting `window.postMessage` data without validation in a React component?
 
 **Interview Answer:**
 
-`window.postMessage` can receive data from another window or frame, so treating every incoming message as trusted can expose sensitive behavior or data. I verify the expected `event.origin` and source, validate the message structure, and only allow supported actions.
-
-When sending messages, I use a specific target origin rather than `*` whenever possible.
-
-For example, I validate an email field before submission, display its error next to the input, and let the server validate the submitted data again.
+`window.postMessage` can receive messages from other windows, frames, or origins. Trusting those messages without validation can allow an untrusted sender to trigger unintended actions or access sensitive information. We should verify `event.origin`, check the expected `event.source` when applicable, validate the message structure and allowed operations, and use an explicit trusted target origin when sending sensitive messages.
 
 <a id="qa-02-096"></a>
 ### 2.96. What is the Slot pattern?
 
 **Interview Answer:**
 
-The slot pattern exposes named places where a consumer can insert custom UI. In React, I can implement slots through props such as `header`, `footer`, or `actions`, or use `children` for a default content area.
-
-It makes layouts customizable without requiring inheritance or a large number of configuration flags.
+The Slot pattern allows a component to define positions where callers can insert custom content. We can implement slots through `children` or named React node props such as `header`, `footer`, and `actions`. For example, a Card can provide a common layout while allowing the caller to supply its header and footer. This improves composition without requiring many configuration props.
 
 <a id="qa-02-097"></a>
 ### 2.97. What is the state reducer pattern?
 
 **Interview Answer:**
 
-The state reducer pattern lets a reusable component manage default state transitions while allowing the consumer to influence them through a reducer-like callback.
-
-For example, a dropdown can expose a state reducer to prevent closing under certain conditions. It provides inversion of control, but I document the expected actions and keep updates predictable.
+The state reducer pattern allows a reusable component or Hook to expose a mechanism for callers to customize its internal state transitions. The component computes a proposed next state, and a caller-supplied reducer can accept or modify that transition. For example, a dropdown could allow the caller to prevent it from closing after a selection. It provides inversion of control without requiring the caller to implement all component behavior.
 
 <a id="qa-02-098"></a>
 ### 2.98. When did you get stuck while using React, and how did you fix it?
 
 **Interview Answer:**
 
-A suitable example is a stale API response overwriting the UI after navigation or a filter change.
-
-I would explain how I reproduced the issue, identified the outdated request in DevTools, and added cancellation or a guard in Effect cleanup.
-
-In an actual interview, I would use a real issue I personally solved and describe its verified outcome rather than invent experience.
+A good answer should describe a real issue, how we diagnosed it, the fix, and the result. For example, an editable list may display state for the wrong row after reordering if indexes are used as keys. I would reproduce the issue, inspect the component identities, replace index keys with stable data IDs, and test reordering and deletion. This is an illustrative answer; use a problem you actually encountered rather than presenting an invented experience as your own.
 
 <a id="qa-02-099"></a>
 ### 2.99. Why can't you update props in React?
 
 **Interview Answer:**
 
-Props are read-only inputs that a component receives from its parent. React follows unidirectional data flow, so a child should not directly modify data owned by its parent.
-
-If a child needs to change a value, I pass a callback from the parent and let the parent update its state. The updated value then flows back to the child as a new prop. This preserves a predictable source of truth.
+Props are read-only inputs owned by the component that supplies them. Directly mutating props breaks React's unidirectional data flow and can cause inconsistent rendering because React is not notified correctly. If a child needs to change a value, it should call a callback provided by the parent, which updates its own state and passes the new props down.
 
 <a id="qa-02-100"></a>
 ### 2.100. Why do you not required to use inheritance?
 
 **Interview Answer:**
 
-React favors composition over inheritance. I combine components through props, `children`, and component composition rather than creating class hierarchies. For shared non-UI logic, I use custom Hooks or ordinary JavaScript functions.
-
-This keeps component relationships explicit and easier to maintain.
+React generally prefers composition over inheritance for reusing UI and behavior. We combine smaller components using props and `children`, and share stateful logic through custom Hooks or render props. This avoids tight coupling and rigid class hierarchies. Class components extend `React.Component` as part of the API, but application components usually do not need to inherit from one another.
 
 <a id="qa-02-101"></a>
 ### 2.101. Why we need to be careful when spreading props on DOM elements?
 
 **Interview Answer:**
 
-Blindly spreading props onto a DOM element can pass component-only values, unexpected event handlers, or invalid attributes into the browser. It can also override intended behavior depending on spread order.
-
-I destructure internal props and explicitly forward supported DOM attributes, particularly in reusable component libraries.
+Spreading all props onto a DOM element can forward unsupported attributes, internal configuration, or unintended event handlers. It can also override explicit props depending on the spread order. We should destructure component-specific props and forward only appropriate DOM attributes, especially in reusable wrapper components. This keeps their public API clear and avoids unexpected behavior.
 
 <a id="qa-02-102"></a>
 ### 2.102. When do you need to use refs?
 
 **Interview Answer:**
 
-I use refs when I need to access a DOM node or keep a mutable value across renders without updating the UI. Common examples include focusing an input, controlling media, storing a timer ID, and integrating a third-party DOM library.
+Refs in React are used to directly access DOM elements or store mutable values that persist across re-renders without triggering a re-render when updated. Common uses include focusing an input, controlling media playback, scrolling, measuring a DOM element, and storing timer IDs. In function components, we commonly use the `useRef` Hook. Use state instead when a value determines what should be rendered.
 
-If a value determines what the UI displays, I use state instead.
+**Optional coding illustration:**
+```jsx
+function SearchInput() {
+  const inputRef = useRef(null);
+  return (
+    <>
+      <input ref={inputRef} />
+      <button onClick={() => inputRef.current?.focus()}>Focus</button>
+    </>
+  );
+}
+```
 
 <a id="qa-02-103"></a>
 ### 2.103. Why do you need additional care for component libraries while using forward refs?
 
 **Interview Answer:**
 
-Forwarding a ref from a component library changes what consumers can access imperatively, so it is part of the public API. Changing the target node can break existing integrations.
-
-I expose a predictable DOM node or a limited imperative handle, document the contract, and account for the different ref APIs in React 18 and React 19.
+A ref is part of a component library's public API because consumers may depend on what it exposes. Introducing ref forwarding or changing the referenced DOM node or imperative handle can break existing consumers. Libraries should define and document the ref contract, ensure compatibility with supported React versions, and treat incompatible ref changes as breaking changes. React 19 allows function components to receive `ref` as a prop, while older versions commonly use `forwardRef`.
 
 <a id="qa-02-104"></a>
 ### 2.104. Why is `isMounted()` an anti-pattern and what is the proper solution?
 
 **Interview Answer:**
 
-`isMounted()` was a legacy way to check whether a component remained mounted before updating it. It often hid the real problem: work such as a subscription or request was not cleaned up.
-
-I instead unsubscribe, clear timers, or cancel or ignore stale async results in lifecycle cleanup or Effect cleanup.
+`isMounted()` is a legacy anti-pattern because checking whether a component is mounted does not solve the underlying problem of subscriptions or asynchronous work continuing after they are no longer needed. Instead, we should clean up subscriptions, timers, and requests during `componentWillUnmount` or in the cleanup function of `useEffect`. For asynchronous requests, we can use cancellation or ignore stale responses as appropriate.
 
 <a id="qa-02-105"></a>
 ### 2.105. Why is calling `setState` inside `render` dangerous?
 
 **Interview Answer:**
 
-Calling a state setter unconditionally during rendering can immediately schedule another render, which repeats the same setter and creates an infinite loop. Rendering should normally be pure.
-
-I update state in event handlers, use Effects for external synchronization, and calculate derived values directly during render when possible.
+Calling `setState()` unconditionally inside `render()` is dangerous because it schedules another render, which calls `setState()` again and can create an infinite rendering loop. Rendering should remain pure and should not perform side effects. State updates generally belong in event handlers or appropriate lifecycle methods or Effects, and derived values should usually be calculated during rendering instead of stored as additional state.
 
 <a id="qa-02-106"></a>
 ### 2.106. What is the difference between `super()` and `super(props)` in React using ES6 classes?
 
 **Interview Answer:**
 
-In an ES6 class constructor, `super()` calls the base constructor, while `super(props)` also passes the received props to React.Component. Passing props lets `this.props` be initialized correctly during constructor execution.
-
-If I define a React class constructor, I normally use `super(props)` before accessing `this`.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+Both `super()` and `super(props)` call the constructor of the parent class, `React.Component`. However, `super(props)` passes the props to the base constructor and makes `this.props` available inside the class constructor. With `super()` alone, `this.props` may be undefined inside the constructor, although React supplies props afterward. JavaScript requires `super()` before accessing `this` in a derived constructor.
 
 <a id="qa-02-107"></a>
 ### 2.107. Which method must a class component implement?
 
 **Interview Answer:**
 
-In a class component, the required method is `render()`, which returns the UI.
-
-The constructor and lifecycle methods are optional. For new React code, I typically use a function component with Hooks instead, because it is simpler and easier to reuse stateful logic.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+A React class component must implement the `render()` method to return the UI or other valid React nodes, such as `null`. Other lifecycle methods, including `componentDidMount`, `componentDidUpdate`, and `componentWillUnmount`, are optional and are implemented only when required.
 
 <a id="qa-02-108"></a>
 ### 2.108. What is a class component in React?
 
 **Interview Answer:**
 
-A class component is an ES6 class that extends `React.Component` and defines a `render()` method. It can hold state and use lifecycle methods.
-
-In new React code, I generally prefer function components with Hooks.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+A class component is a React component defined using a JavaScript ES6 class that extends `React.Component`. It uses a `render()` method to return UI, manages internal state through `this.state` and `this.setState()`, and supports lifecycle methods such as `componentDidMount` and `componentWillUnmount`. Class components remain supported, but function components with Hooks are generally preferred for new code.
 
 <a id="qa-02-109"></a>
 ### 2.109. Can you explain data flow in React?
 
 **Interview Answer:**
 
-React mainly follows one-way data flow. A parent passes data to a child through props; the child notifies the parent about changes using a callback.
-
-Shared state can be lifted to a common parent or placed in Context or a store. That makes it easier to know where a UI value comes from and who can change it.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+React follows unidirectional data flow: data flows from parent to child through props. If a child needs to send data or request a state change, it calls a callback passed down by the parent. The parent updates its state and passes updated props to the child. Shared state can be lifted to a common ancestor or accessed through Context or a store when appropriate.
 
 <a id="qa-02-110"></a>
 ### 2.110. Does the statics object work with ES6 classes in React?
 
 **Interview Answer:**
 
-The `statics` configuration object belonged to the old `React.createClass` API. ES6 class components instead use JavaScript static methods or properties, such as `static contextType = MyContext`.
-
-Modern function components can also have properties assigned directly to the function where an API expects them.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+The `statics` object was a feature of the older `React.createClass()` API. In ES6 class components, we define static properties and methods using the JavaScript `static` keyword or assign them directly to the class. For example, `static contextType = MyContext` defines a static property on the component class rather than on its instances.
 
 <a id="qa-02-111"></a>
 ### 2.111. Is it mandatory to define constructor for React component?
 
 **Interview Answer:**
 
-No. A React class component only needs to implement `render()`; a constructor is optional. If I need to initialize state, class field syntax is often sufficient.
-
-I define a constructor only when it is necessary, and call `super(props)` before using `this`.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+No, a constructor is not mandatory for a React class component. We can omit it if no custom initialization is required, and class field syntax can initialize state or define bound arrow functions without an explicit constructor. Function components do not use constructors at all; they initialize state using Hooks.
 
 <a id="qa-02-112"></a>
 ### 2.112. How can a class component subscribe to one Context using contextType?
 
 **Interview Answer:**
 
-A class can subscribe to a Context by declaring `static contextType = MyContext` or assigning `MyClass.contextType = MyContext`. It then reads the nearest matching provider's value from `this.context` and updates when that Context changes.
-
-This API subscribes the class to one Context.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+A class component subscribes to a single Context by setting `static contextType = MyContext` and reading `this.context`. React supplies the nearest matching provider's value and updates the component when that Context changes. To consume several Contexts, we can use Context consumers or a function component wrapper that reads them and passes the values as props.
 
 <a id="qa-02-113"></a>
 ### 2.113. How was state initialized in older React.createClass components compared with ES6 classes?
 
 **Interview Answer:**
 
-Legacy `React.createClass` components used `getInitialState()` to return the initial state object. ES6 class components initialize `this.state` in the constructor or with a class field.
+In older components created using `React.createClass()`, state was initialized through the `getInitialState()` method, which returned the initial state object. In ES6 class components, state is initialized directly with `this.state` inside the constructor or using class field syntax. Function components use the `useState` Hook or other state Hooks instead.
 
-For function components, I use `useState` or `useReducer` to define initial state instead.
+**Optional coding illustration:**
+```jsx
+// Legacy React.createClass syntax
+getInitialState() {
+  return { count: 0 };
+}
 
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+// ES6 class constructor (inside a class extending React.Component)
+constructor(props) {
+  super(props);
+  this.state = { count: 0 };
+}
+```
 
 <a id="qa-02-114"></a>
 ### 2.114. What is the difference between Flow and PropTypes?
 
 **Interview Answer:**
 
-Flow is a static type checker that analyzes JavaScript code before runtime. PropTypes historically provided runtime warnings about invalid React props during development.
-
-Static types help catch problems earlier but do not validate arbitrary external data at runtime. In new projects I generally use TypeScript plus appropriate runtime validation for external inputs.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+Flow is a static type checker for JavaScript, similar to TypeScript, that detects type-related errors before code execution. PropTypes is a runtime type-checking mechanism historically used in React to validate component props and generate development warnings. PropTypes does not define default values. React 19 removed built-in PropTypes validation, so TypeScript or Flow is recommended for static type safety.
 
 <a id="qa-02-115"></a>
 ### 2.115. What is the constructor used for in a React class component?
 
 **Interview Answer:**
 
-The constructor in a React class component is used for initialization, such as defining the initial state or binding methods. It must call `super(props)` before accessing `this`.
-
-I do not perform subscriptions or network requests inside the constructor because those belong in lifecycle methods with appropriate cleanup.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+The constructor of a React class component is used for initial setup, such as initializing `this.state` and binding event handlers when necessary. We call `super(props)` before accessing `this`. The constructor should not perform side effects such as API calls or subscriptions; those belong in appropriate lifecycle methods. A constructor can be omitted when class field syntax is sufficient.
 
 <a id="qa-02-116"></a>
 ### 2.116. What did unmountComponentAtNode do in older React versions?
 
 **Interview Answer:**
 
-`unmountComponentAtNode(container)` was the legacy React DOM API for unmounting a previously rendered tree from a container. It allowed React to remove the component tree and run cleanup.
-
-With the modern `createRoot` API, I retain the root reference and call `root.unmount()` instead.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+`ReactDOM.unmountComponentAtNode(container)` was a legacy API that unmounted the React tree rendered into a specified DOM container and performed component cleanup. With the modern root API introduced in React 18, we use `root.unmount()` instead. The older `unmountComponentAtNode` API was removed in React 19.
 
 <a id="qa-02-117"></a>
 ### 2.117. Why do class components sometimes call super(props) in the constructor?
 
 **Interview Answer:**
 
-A derived JavaScript class must call `super()` before accessing `this`. React class components commonly use `super(props)` so the base React.Component constructor receives the props and `this.props` is available during initialization.
-
-If no constructor is needed, I simply omit it.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+In React class components, `super(props)` calls the constructor of the base class, `React.Component`, and passes the props to it. This initializes the component instance and makes `this.props` accessible inside the constructor. JavaScript requires us to call `super()` before accessing `this` in a derived class constructor. Here, the parent class is not the parent UI component.
 
 <a id="qa-02-118"></a>
 ### 2.118. What is unidirectional data flow in React?
 
 **Interview Answer:**
 
-Unidirectional data flow means that data flows from parent components to child components through props. A child cannot directly change the parent’s state, but it can request a change through a callback provided by the parent.
-
-For example, a child search input calls an `onChange` callback, the parent updates its search state, and React passes the updated value back down. This makes it easier to trace where data comes from and how it changes.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+Unidirectional data flow means React data flows in one direction, from parent components to child components through props. Children do not directly mutate parent state or props; instead, they request changes by calling callbacks. The state owner updates its state and sends new values down, making application behavior predictable and easier to debug.
 
 <a id="qa-02-119"></a>
 ### 2.119. What will happen if you use `setState()` in constructor?
 
 **Interview Answer:**
 
-In a class constructor, I initialize state by assigning `this.state` directly rather than calling `setState()`. The component has not mounted yet, so scheduling an update there is not the appropriate initialization mechanism.
-
-Subsequent state changes after initialization should use `this.setState()`.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
+We should not call `setState()` inside a class component's constructor because the component is still being initialized and React may ignore the update and issue a warning. Instead, we initialize the state directly using `this.state` or a class field. After initialization, state changes should be made through `this.setState()` in appropriate handlers or lifecycle methods. The constructor is for **state initialization**, while `setState()` is for state updates.
 
 <a id="qa-02-120"></a>
 ### 2.120. Why are String Refs legacy?
 
 **Interview Answer:**
 
-String refs such as `ref="input"` were a legacy class component API that exposed nodes through `this.refs`. They depended on implicit ownership and were difficult to compose.
-
-They were removed in React 19, so modern code should use object refs created with `createRef` or `useRef`, or callback refs.
-
-*Version note: this question involves legacy or version-dependent behavior; use the modern approach described in the answer.*
-
----
-
+String refs were an older way of referencing DOM elements or class component instances using string identifiers and `this.refs`. They are considered legacy because their implicit owner-based reference management makes them difficult to compose, maintain, and statically analyze. String refs were removed in React 19. Modern alternatives are `createRef()` in class components, `useRef()` in function components, and callback refs.
+----
 <a id="section-03"></a>
 ## 3. Rendering, Reconciliation & Lifecycle
 
