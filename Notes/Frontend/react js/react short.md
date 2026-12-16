@@ -3293,58 +3293,105 @@ String refs were an older way of referencing DOM elements or class component ins
 *35 questions — [Back to contents](#contents)*
 
 <a id="qa-03-001"></a>
-### 3.1. What happens in React’s commit phase?
+### **3.1. What happens in React’s commit phase?**
 
 **Interview Answer:**
 
-The **commit phase** applies the completed render to the host environment. React DOM updates the necessary DOM nodes, attaches refs, and runs layout Effects and commit-related lifecycle methods. Passive Effects are handled separately. If React abandons a render, it never commits that work.
+The **commit phase** is when React applies the changes calculated during the render phase to the actual DOM.
+
+During this phase, React:
+
+- Updates the necessary DOM elements.
+- Attaches or updates refs.
+- Runs `useLayoutEffect` and commit-related lifecycle methods.
+
+`useEffect` runs separately after the commit. If a render is cancelled, its changes are not applied to the DOM.
 
 **Follow-up question:** Why should analytics and API calls not be performed in the render phase?
 
-**Answer:** Rendering can be repeated or discarded. Put user-triggered operations in event handlers or appropriate committed Effects to avoid accidental duplicate work.
+**Answer:** React can run the render phase multiple times or cancel it. Performing API calls or analytics during rendering may cause duplicate requests or events.
+
+Therefore, such operations should be performed inside event handlers or `useEffect`, depending on their purpose.
 
 <a id="qa-03-002"></a>
-### 3.2. What is React Fiber, and why was it introduced?
+### **3.2. What is React Fiber, and why was it introduced?**
 
 **Interview Answer:**
 
-Fiber is React's internal reconciliation architecture, introduced in React 16. It represents rendering work as units in a tree, allowing React to track state, prioritize updates and interrupt or restart non-urgent rendering. Fiber is an implementation detail, not a public API we normally use directly.
+React Fiber is React's internal rendering architecture, introduced in React 16.
+
+It breaks rendering work into smaller units, allowing React to pause, resume, restart, and prioritize updates.
+
+It was introduced to improve rendering performance and keep the application responsive during complex updates.
 
 **Follow-up question:** Does Fiber make React multithreaded?
 
-**Answer:** No. It provides interruptible scheduling of render work; JavaScript rendering normally still runs on the main thread in the browser.
+**Answer:** No. React still performs rendering on the main thread. Fiber simply allows React to break rendering into smaller tasks and prioritize important updates.
 
 <a id="qa-03-003"></a>
-### 3.3. What is reconciliation, and how does React’s diffing algorithm work?
+### **3.3. What is reconciliation, and how does React’s diffing algorithm work?**
 
 **Interview Answer:**
 
-Reconciliation is React's process of matching new element descriptions with the previous tree. React uses heuristics based on type, position and keys to decide which nodes and state to preserve, update or replace. Stable keys help match list items. The commit phase then applies the necessary DOM changes.
+Reconciliation is the process React uses to compare the new Virtual DOM with the previous one and determine what has changed.
+
+React's diffing algorithm follows these basic rules:
+
+- **Same element type:** React updates only the changed properties.
+- **Different element type:** React replaces the element and its subtree.
+- **Keys:** React uses keys to identify and track elements in a list.
+
+React then applies only the necessary changes to the actual DOM during the commit phase.
 
 **Follow-up question:** What is the effect of changing a wrapper from `div` to `section`?
 
-**Answer:** The host element type changes, so React normally replaces that subtree and descendant component state can reset.
-
+**Answer:** Since the element type has changed, React removes the old subtree and creates a new one. This also resets the state of child components within that subtree.
 <a id="qa-03-004"></a>
-### 3.4. How does React work behind the scenes (render → reconciliation → commit)?
+### **3.4. How does React work behind the scenes (render → reconciliation → commit)?**
 
 **Interview Answer:**
 
-An initial render or update schedules work. React calls components to calculate the next UI and reconciles that output with the existing tree. In the commit phase, React applies required DOM changes, updates refs and runs layout-related work; passive Effects follow separately. Render must stay pure because it can be restarted or discarded.
+React works in three main steps:
+
+1. **Render:** When state or props change, React calls the components to generate a new Virtual DOM.
+2. **Reconciliation:** React compares the new Virtual DOM with the previous one to identify what has changed.
+3. **Commit:** React applies only the necessary changes to the actual DOM, updates refs and runs `useLayoutEffect`.
+
+After the commit phase, React runs `useEffect` separately.
+
+The render phase must remain pure because React can pause, restart, or discard rendering work.
 
 <a id="qa-03-005"></a>
-### 3.5. How is JavaScript strict mode different from React Strict Mode?
+### **3.5. How is JavaScript strict mode different from React Strict Mode?**
 
 **Interview Answer:**
 
-JavaScript strict mode is a language feature that applies stricter syntax and runtime rules, often enabled with `'use strict'`. React Strict Mode is a development-only tool that checks component purity, Effect cleanup, refs and deprecated APIs. They are independent mechanisms.
+- **JavaScript strict mode:** A JavaScript feature enabled using `"use strict"` that enforces stricter coding rules and helps catch common JavaScript errors.
+- **React Strict Mode:** A development-only feature enabled using `<StrictMode>` that helps identify impure components, missing Effect cleanup, and deprecated APIs.
+
+React Strict Mode may intentionally render components and run Effects an extra time to detect potential bugs.
+
+JavaScript strict mode checks **JavaScript code**, while React Strict Mode checks **React component behaviour**.
+
+React Strict Mode does not affect the production build.
 
 <a id="qa-03-006"></a>
-### 3.6. How does the React Fiber architecture change how rendering fundamentally works?
+### **3.6. How does the React Fiber architecture change how rendering fundamentally works?**
 
 **Interview Answer:**
 
-Fiber divides rendering into units of work, allowing React to schedule and prioritize updates rather than treating all rendering as one indivisible operation. Concurrent features can pause, resume or restart non-urgent rendering when urgent work arrives. The finished result is still committed consistently to the UI.
+Before Fiber, React performed rendering synchronously, meaning once rendering started, it had to finish before handling other updates.
+
+Fiber breaks rendering into smaller units of work, allowing React to:
+
+- Pause and resume rendering.
+- Prioritize important updates.
+- Interrupt or restart low-priority rendering.
+- Keep the application responsive.
+
+Once rendering is complete, React applies the necessary changes to the actual DOM during the commit phase.
+
+**Example:** React can prioritize a user's typing over rendering a large list, keeping the input responsive.
 
 <a id="qa-03-007"></a>
 ### 3.7. In what order do class mounting, state updates, and componentDidUpdate run?
