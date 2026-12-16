@@ -3598,51 +3598,110 @@ React maintains two tree representations:
 React elements are immutable, while Fiber nodes are mutable.
 
 <a id="qa-03-018"></a>
-### 3.18. Is it possible to access a ref in the render method?
+### **3.18. Is it possible to access a ref in the render method?**
 
 **Interview Answer:**
 
-A ref object can exist during render, but we should generally not read or write `ref.current` there because rendering must remain pure. A DOM ref is assigned during commit and can initially be `null`. Access it in event handlers or Effects; predictable one-time initialization is a narrow exception.
+Yes, but we should generally avoid reading or modifying `ref.current` during rendering because the render phase must remain pure.
 
+React assigns DOM refs during the commit phase, so `ref.current` may be `null` during the initial render.
+
+Refs should generally be accessed inside:
+
+- Event handlers.
+- `useEffect`.
+- `useLayoutEffect`.
+- `componentDidMount()` or `componentDidUpdate()` in class components.
+
+**Exception:** We can initialize a ref during rendering if the initialization is predictable and happens only once.
 <a id="qa-03-019"></a>
-### 3.19. What are the different phases of component lifecycle?
+### **3.19. What are the different phases of component lifecycle?**
 
 **Interview Answer:**
 
-The three main lifecycle phases are **mounting, updating and unmounting**. Mounting introduces the component, updating recalculates its UI, and unmounting removes it and releases resources. Class components use lifecycle methods; function components use Effects for synchronization and cleanup rather than exact lifecycle equivalents.
+React components have three main lifecycle phases:
+
+1. **Mounting:** When a component is created and added to the DOM.
+2. **Updating:** When a component re-renders due to changes in state or props.
+3. **Unmounting:** When a component is removed from the DOM and resources are cleaned up.
+
+| Lifecycle Phase | Class Component          | Function Component            |
+| --------------- | ------------------------ | ----------------------------- |
+| Mounting        | `componentDidMount()`    | `useEffect` with `[]`         |
+| Updating        | `componentDidUpdate()`   | `useEffect` with dependencies |
+| Unmounting      | `componentWillUnmount()` | `useEffect` cleanup function  |
+
+Class components use lifecycle methods, while functional components use Hooks like `useEffect` to handle side effects and cleanup.
+
+**Note:** `useEffect` is not an exact replacement for lifecycle methods, as it works based on synchronization and dependency changes.
 
 <a id="qa-03-020"></a>
-### 3.20. What is `getSnapshotBeforeUpdate`?
+### **3.20. What is&#x20;**`getSnapshotBeforeUpdate`**?**
 
 **Interview Answer:**
 
-`getSnapshotBeforeUpdate` is a class lifecycle method that reads information from the existing DOM just before React commits an update. Its return value is passed to `componentDidUpdate`. It is useful for preserving a scroll position when list content changes.
+`getSnapshotBeforeUpdate()` is a lifecycle method in React class components that runs just before React updates the actual DOM.
+
+It is used to capture information from the existing DOM, such as scroll position or element dimensions.
+
+The value returned by this method is passed to `componentDidUpdate()` as its third argument.
+
+**Execution order:**
+
+`render()` → `getSnapshotBeforeUpdate()` → DOM Update → `componentDidUpdate()`
+
+**Example:** Preserving the user's scroll position when new messages are added to a chat window.
 
 **Follow-up question:** Why not measure the old scroll position in `componentDidUpdate`?
 
-**Answer:** The DOM has already changed by then. `getSnapshotBeforeUpdate` captures the previous layout before the mutations and passes it to the post-update method.
+**Answer:** Because the DOM has already been updated when `componentDidUpdate()` runs. `getSnapshotBeforeUpdate()` allows us to capture the information before the DOM changes.
 
 <a id="qa-03-021"></a>
-### 3.21. What is `shouldComponentUpdate` and its functional equivalent?
+### **3.21. What is&#x20;**`shouldComponentUpdate`**&#x20;and its functional equivalent?**
 
 **Interview Answer:**
 
-`shouldComponentUpdate` lets a class component skip rendering by returning `false` for an update. Function components can use `React.memo` to skip many parent-driven renders when props are unchanged. Memo does not prevent updates caused by local state or consumed Context. Both are optimizations, not correctness guarantees.
+`shouldComponentUpdate()` is a lifecycle method in React class components that controls whether a component should re-render.
+
+- Returns `true` → Component re-renders.
+- Returns `false` → Component skips re-rendering.
+
+Its functional component equivalent is `React.memo()`, which helps prevent unnecessary re-renders when props remain unchanged.
+
+```
+const MyComponent = React.memo(function MyComponent({ name }) {
+  return <div>{name}</div>;
+});
+```
+
+However, `React.memo()` does not prevent re-rendering when the component's own state or consumed Context changes.
+
+Both are used for **performance optimization**.
 
 **Follow-up question:** Can a custom memo comparator introduce stale UI?
 
-**Answer:** Yes. If it incorrectly declares changed props equivalent, especially callbacks closing over changed state, the child can continue using stale behavior.
+**Answer:** Yes. If the comparator incorrectly treats changed props as unchanged, React may skip a necessary re-render, causing the component to display outdated data or use outdated callback functions.
 
 <a id="qa-03-022"></a>
-### 3.22. What is event delegation in React?
+### **3.22. What is event delegation in React?**
 
 **Interview Answer:**
 
-React uses event delegation for many supported DOM events. Modern React generally listens at the root container and dispatches events through the React tree instead of attaching separate native listeners for every handler. Some events have different handling, so not every event follows one listener rule.
+Event delegation is a technique where React attaches event listeners to the root container instead of attaching separate event listeners to every DOM element.
+
+When an event occurs, React identifies the target element and executes the appropriate event handler.
+
+**Benefits:**
+
+- Reduces the number of native event listeners.
+- Improves memory efficiency.
+- Simplifies event handling for dynamically added elements.
 
 **Follow-up question:** Why is event delegation useful for dynamically added nodes?
 
-**Answer:** Many events can be handled through shared root-level listeners rather than installing separate native listeners for each added node.
+**Answer:** Because React can handle events from newly added elements using existing root-level event listeners instead of creating separate native listeners for each element.
+
+**Note:** Not all events in React use event delegation.
 
 <a id="qa-03-023"></a>
 ### 3.23. What is the lifecycle methods order in mounting?
@@ -3652,15 +3711,24 @@ React uses event delegation for many supported DOM events. Modern React generall
 The normal mounting order for a class is `constructor` → `getDerivedStateFromProps` → `render` → `componentDidMount`. The first three happen during rendering; `componentDidMount` runs after commit. Legacy unsafe lifecycle methods should be avoided, and Strict Mode may introduce extra development calls.
 
 <a id="qa-03-024"></a>
-### 3.24. What is double buffering in React Fiber?
+### **3.24. What is double buffering in React Fiber?**
 
 **Interview Answer:**
 
-Double buffering refers to React maintaining a current committed Fiber tree and preparing a work-in-progress tree for the next update. React can calculate changes without modifying the visible UI immediately. When the work finishes, it commits the changes and the completed tree becomes current.
+Double buffering is a technique where React maintains two Fiber trees:
+
+- **Current tree:** Represents the UI currently displayed on the screen.
+- **Work-in-progress tree:** Represents the updated UI that React is preparing.
+
+React calculates changes in the work-in-progress tree without affecting the current UI.
+
+Once the rendering is complete, React applies the necessary DOM changes, and the work-in-progress tree becomes the current tree.
+
+This allows React to prepare updates while keeping the existing UI responsive.
 
 **Follow-up question:** Can React discard a work-in-progress tree?
 
-**Answer:** Yes. If an update becomes outdated before commit, React can abandon that work and prepare a newer render without displaying the discarded result.
+**Answer:** Yes. If a higher-priority update arrives or the current work becomes outdated, React can discard the unfinished rendering work and prepare a new update without affecting the visible UI.
 
 <a id="qa-03-025"></a>
 ### 3.25. What is the recommended ordering of methods in component class?
@@ -3670,18 +3738,60 @@ Double buffering refers to React maintaining a current committed Fiber tree and 
 There is no required declaration order for class methods. For readability, group static fields and initialization first, lifecycle methods together, event handlers and helpers next, and `render()` near the end. React controls lifecycle execution order independently of where methods appear in the class.
 
 <a id="qa-03-026"></a>
-### 3.26. Why do two sibling components with the same `key` cause a warning or misbehavior?
+### **3.26. Why do two sibling components with the same&#x20;**`key`**&#x20;cause a warning or misbehavior?**
 
 **Interview Answer:**
 
-Sibling keys must identify items uniquely within their list. Duplicate keys make it ambiguous which previous element matches which next element, potentially causing incorrect state reuse, omission or duplication. Use stable data IDs instead of duplicate, random or unstable position-based keys.
+React uses keys to uniquely identify and track elements in a list during reconciliation.
+
+When two sibling elements have the same key, React cannot reliably identify which element should be updated, removed, or reused.
+
+This can cause:
+
+- Incorrect component updates.
+- Incorrect state preservation.
+- Missing or duplicate elements.
+
+**Example:**
+
+```
+// Incorrect
+<li key={1}>Apple</li>
+<li key={1}>Banana</li>
+
+// Correct
+<li key={1}>Apple</li>
+<li key={2}>Banana</li>
+```
+
+Always use **unique and stable keys**, preferably IDs from the data.
+
+**Note:** Keys must be unique among siblings, not across the entire application.
 
 <a id="qa-03-027"></a>
-### 3.27. Why do you not need error boundaries for event handlers?
+### **3.27. Why do you not need error boundaries for event handlers?**
 
 **Interview Answer:**
 
-Error boundaries do not normally catch errors thrown in event handlers because those run outside React's rendering process. Handle them with `try/catch`, Promise rejection handling and appropriate error UI or logging. Boundaries remain useful for failures while rendering descendant components.
+Error boundaries catch errors that occur during component rendering and lifecycle methods.
+
+Event handlers execute outside React's rendering process, so error boundaries do not normally catch errors that occur inside them.
+
+Instead, we can handle these errors using `try...catch` or Promise rejection handling.
+
+**Example:**
+
+```
+const handleClick = () => {
+  try {
+    performOperation();
+  } catch (error) {
+    console.error(error);
+  }
+};
+```
+
+**In short:** Use error boundaries for rendering errors and `try...catch` for synchronous event handler errors. For asynchronous operations, use `async/await` with `try...catch` or `.catch()`.
 
 <a id="qa-03-028"></a>
 ### 3.28. Why should not call setState in componentWillUnmount?
@@ -3691,22 +3801,52 @@ Error boundaries do not normally catch errors thrown in event handlers because t
 Do not call `setState()` in `componentWillUnmount` because the component is being removed and will not render the new state. Use this lifecycle to clear timers, remove event listeners, unsubscribe and cancel ongoing work. Cleanup should release resources rather than schedule UI updates.
 
 <a id="qa-03-029"></a>
-### 3.29. What are the three main steps React follows to update the screen?
+### **3.29. What are the three main steps React follows to update the screen?**
 
 **Interview Answer:**
 
-React's three main steps are **trigger → render → commit**. An initial render or state update triggers work, render calculates the next UI, and commit applies the necessary changes. The browser paints the resulting DOM. A component render does not always require a DOM mutation.
+React follows three main steps to update the screen:
+
+1. **Trigger:** An initial render or a state update triggers the rendering process.
+2. **Render:** React calls components to generate the new Virtual DOM and compares it with the previous one to identify changes.
+3. **Commit:** React applies only the necessary changes to the actual DOM.
+
+After the commit phase, the browser paints the updated UI on the screen.
+
+**Execution order:**
+
+`Trigger` → `Render` → `Commit` → `Browser Paint`
+
+**Note:** A component can re-render without causing any changes to the actual DOM.
 
 **Follow-up question:** Is browser paint part of React's commit phase?
 
-**Answer:** No. React commits host mutations; the browser calculates and paints the resulting display according to its own rendering pipeline.
+**Answer:** No. React's commit phase updates the actual DOM, while the browser is responsible for displaying those changes on the screen.
 
 <a id="qa-03-030"></a>
-### 3.30. How does React work behind the scenes?
+### **3.30. How does React work behind the scenes?**
 
 **Interview Answer:**
 
-React schedules work after relevant updates, renders components to calculate element descriptions, reconciles those descriptions against the existing tree, and commits necessary host changes. Batching and priority-based scheduling help reduce or organize work. For performance debugging, distinguish render work from real DOM mutations.
+React works through the following steps:
+
+1. **Trigger:** An initial render or changes in state or props trigger rendering.
+2. **Render:** React calls components to generate a new Virtual DOM.
+3. **Reconciliation:** React compares the new Virtual DOM with the previous one to identify changes using its diffing algorithm.
+4. **Commit:** React applies only the necessary changes to the actual DOM.
+5. **Browser Paint:** The browser displays the updated UI on the screen.
+
+React also uses:
+
+- **Batching:** Groups multiple state updates to reduce unnecessary renders.
+- **Fiber:** Breaks rendering into smaller units of work.
+- **Scheduling:** Prioritizes important updates to keep the application responsive.
+
+**Execution flow:**
+
+`Trigger` → `Render` → `Reconciliation` → `Commit` → `Browser Paint`
+
+**Note:** Every re-render does not necessarily result in an actual DOM update.
 
 <a id="qa-03-031"></a>
 ### 3.31. What is the difference between mounting and updating in terms of effect behavior?
