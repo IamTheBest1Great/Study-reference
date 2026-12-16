@@ -3394,29 +3394,68 @@ Once rendering is complete, React applies the necessary changes to the actual DO
 **Example:** React can prioritize a user's typing over rendering a large list, keeping the input responsive.
 
 <a id="qa-03-007"></a>
-### 3.7. In what order do class mounting, state updates, and componentDidUpdate run?
+### **3.7. In what order do class mounting, state updates, and componentDidUpdate run?**
 
 **Interview Answer:**
 
-On mount, a class initializes state, renders and runs `componentDidMount` after the commit. Later prop or state updates may trigger another render followed by `componentDidUpdate`. The latter does not run on the initial mount or when the update is skipped. Use commit lifecycles for work that depends on the updated DOM.
+React class components follow this lifecycle order:
+
+**1. Mounting (initial render):**
+
+`constructor()` → `render()` → `componentDidMount()`
+
+- `constructor()` initializes the state.
+- `render()` generates the UI.
+- `componentDidMount()` runs after the component is added to the DOM.
+
+**2. Updating (when state or props change):**
+
+`render()` → DOM update → `componentDidUpdate()`
+
+- `render()` generates the updated UI.
+- React applies the necessary DOM changes.
+- `componentDidUpdate()` runs after the update is committed.
+
+**Note:** `componentDidUpdate()` does not run during the initial mounting or when an update is skipped.
 
 <a id="qa-03-008"></a>
-### 3.8. What happens before React commits DOM updates?
+### **3.8. What happens before React commits changes to the DOM?**
 
 **Interview Answer:**
 
-Before committing, React renders components and reconciles the new output with the previous tree to determine necessary changes. For class components, `getSnapshotBeforeUpdate` can capture information from the existing DOM just before mutations. DOM changes belong to the commit phase, not render.
+Before committing changes, React:
+
+- Renders components to generate a new Virtual DOM.
+- Compares the new Virtual DOM with the previous one.
+- Identifies the necessary changes.
+
+For class components, `getSnapshotBeforeUpdate()` can capture information from the existing DOM, such as the scroll position, before it is updated.
+
+React then applies the necessary changes to the actual DOM during the commit phase.
+
+**Note:** React does not modify the actual DOM during the render phase.
 
 <a id="qa-03-009"></a>
-### 3.9. What are Strict Mode's dev-only behaviors?
+### **3.9. What are Strict Mode's dev-only behaviors?**
 
 **Interview Answer:**
 
-Strict Mode performs extra development-only checks: it re-invokes certain render logic, can run extra Effect setup/cleanup and ref callback cycles, and warns about deprecated APIs. This exposes impure rendering and missing cleanup. The extra checks do not imply that production always renders twice.
+React Strict Mode performs additional checks during development to detect potential bugs.
+
+It:
+
+- Renders components an extra time to detect impure rendering.
+- Runs Effects an extra time to detect missing cleanup.
+- Runs ref callbacks an extra time to detect missing cleanup.
+- Warns about deprecated APIs.
+
+These extra checks only happen during development and do not affect production.
 
 **Follow-up question:** Why might a request appear twice during development Strict Mode?
 
-**Answer:** Strict Mode may exercise Effect setup, cleanup and setup again. Make synchronization safe to repeat and cancel or deduplicate obsolete requests as appropriate.
+**Answer:** Strict Mode may run `useEffect` an extra time to check whether cleanup is handled correctly. If an API call is inside `useEffect`, it may be triggered twice.
+
+We can handle this using proper cleanup, request cancellation, or request deduplication.
 
 <a id="qa-03-010"></a>
 ### 3.10. What is `getDerivedStateFromProps` and when would you use it?
@@ -3437,22 +3476,41 @@ Strict Mode performs extra development-only checks: it re-invokes certain render
 `React.Component` provides normal class component behavior. `React.PureComponent` adds a shallow props and state comparison to skip unnecessary updates. It relies on immutable updates and can still respond to consumed Context changes. For function components, `React.memo` is the related props-based optimization.
 
 <a id="qa-03-012"></a>
-### 3.12. Can you explain different trees are produced because of different elements?
+### **3.12. Can you explain how different trees are produced because of different elements?**
 
 **Interview Answer:**
 
-If an element's type changes at a position, React normally replaces that subtree and resets its local component state. If the type and key remain the same at the corresponding position, React can reuse it and preserve state. This is how React distinguishes a changed component from an updated component.
+React compares the element types in the old and new Virtual DOM to decide whether to update or replace them.
+
+- **Same element type and key:** React reuses the existing element, updates the necessary properties, and preserves component state.
+- **Different element type:** React removes the old element and its children, creates a new subtree, and resets component state.
+
+**Example:**
+
+- `<div>` → `<div>`: React updates the existing element.
+- `<div>` → `<section>`: React replaces the entire subtree.
+
+This helps React determine which parts of the UI need to be updated or recreated.
 
 <a id="qa-03-013"></a>
-### 3.13. What is the commit phase's "passive effects" vs "layout effects" ordering?
+### **3.13. What is the commit phase's "passive effects" vs "layout effects" ordering?**
 
 **Interview Answer:**
 
-Layout Effects run after React mutates the DOM and before browser paint, so they are suitable for measuring and correcting layout. Passive Effects (`useEffect`) usually run after paint, although interaction-related scheduling can make them run earlier. Prefer passive Effects unless synchronous pre-paint work is necessary.
+React has two types of Effects:
+
+- **Layout Effects (**`useLayoutEffect`**):** Run after the DOM is updated but before the browser paints the UI. They are useful for measuring DOM elements and adjusting layouts.
+- **Passive Effects (**`useEffect`**):** Usually run after the browser paints the UI. They are useful for API calls, subscriptions, and timers.
+
+**Execution order:**
+
+`DOM Update` → `useLayoutEffect` → `Browser Paint` → `useEffect` (usually)
+
+Prefer `useEffect` unless you need to perform operations before the browser paints.
 
 **Follow-up question:** Can a layout Effect schedule a state update before the browser paints?
 
-**Answer:** Yes, but that adds synchronous work and can delay paint. Reserve it for cases such as measurement-dependent layout.
+**Answer:** Yes. `useLayoutEffect` can update state before the browser paints. However, it can delay painting and affect performance, so it should only be used when necessary.
 
 <a id="qa-03-014"></a>
 ### 3.14. What is the methods order when component re-rendered?
@@ -3462,34 +3520,82 @@ Layout Effects run after React mutates the DOM and before browser paint, so they
 For a normal class update, the sequence is `getDerivedStateFromProps` → `shouldComponentUpdate` → `render` → `getSnapshotBeforeUpdate` → `componentDidUpdate`. The snapshot runs before DOM mutations and `componentDidUpdate` runs afterward. If rendering is skipped, later methods may not run.
 
 <a id="qa-03-015"></a>
-### 3.15. Can you explain elements of the same type are compared attribute-wise?
+### **3.15. Can you explain how elements of the same type are compared attribute-wise?**
 
 **Interview Answer:**
 
-When React reconciles host elements of the same type and identity, it can reuse the existing DOM node and update only changed attributes or properties. It then reconciles children. For example, changing a `div`'s class does not require replacing that DOM node.
+When React finds elements of the same type in the old and new Virtual DOM, it compares their attributes and updates only the ones that have changed instead of replacing the entire DOM element.
 
-<a id="qa-03-016"></a>
-### 3.16. Can you explain Strict Mode in React?
+React then compares their child elements to identify further changes.
 
-**Interview Answer:**
+**Example:**
 
-React Strict Mode is a development-only wrapper that helps detect impure rendering, missing Effect/ref cleanup and deprecated APIs. Its extra checks help reveal bugs, such as duplicate subscriptions. It does not change production behavior and should not be disabled merely to hide cleanup problems.
+```
+// Old element
+<div className="red" id="container">Hello</div>
 
-**Optional coding illustration:**
-```jsx
-<StrictMode><App /></StrictMode>
+// New element
+<div className="blue" id="container">Hello</div>
 ```
 
-<a id="qa-03-017"></a>
-### 3.17. What is the structure of a React Fiber tree?
+React will:
+
+- Reuse the existing `div` element.
+- Update only `className` from `red` to `blue`.
+- Leave the `id` and content unchanged.
+
+This avoids unnecessary DOM operations and improves performance.
+
+<a id="qa-03-016"></a>
+### **3.16. Can you explain Strict Mode in React?**
 
 **Interview Answer:**
 
-A Fiber is an internal unit representing a component or host element. It stores information such as component type, props, state, update queues and links to child, sibling and parent Fibers. React maintains current and work-in-progress representations to prepare updates. These internals can change between versions.
+Strict Mode is a development-only feature in React that helps identify potential bugs and bad coding practices.
+
+It helps by:
+
+- Rendering components an extra time to detect impure rendering.
+- Running Effects and ref callbacks an extra time to detect missing cleanup.
+- Warning about deprecated APIs.
+
+**Example:**
+
+```
+import { StrictMode } from "react";
+
+<StrictMode>
+  <App />
+</StrictMode>
+```
+
+Strict Mode does not render any visible UI and does not affect production behaviour. It helps developers identify and fix problems early during development.
+
+<a id="qa-03-017"></a>
+### **3.17. What is the structure of a React Fiber tree?**
+
+**Interview Answer:**
+
+A Fiber tree is React's internal tree structure used to manage components, track their state, and handle updates.
+
+Each Fiber node stores information such as:
+
+- **Type:** The component or HTML element type.
+- **Props:** The properties passed to the component.
+- **State:** The current state of the component.
+- **Update queue:** Pending updates.
+- **Child, sibling and parent:** References to other Fiber nodes.
+
+React maintains two tree representations:
+
+- **Current tree:** Represents the currently committed UI.
+- **Work-in-progress tree:** Represents the next UI being prepared.
 
 **Follow-up question:** What is the difference between a React element and a Fiber?
 
-**Answer:** An element is an immutable description of desired UI. A Fiber is React's internal mutable work representation for tracking identity, state and updates.
+**Answer:** A React element describes **what the UI should look like**, while a Fiber is React's internal structure that **manages the component's state, updates, and rendering work**.
+
+React elements are immutable, while Fiber nodes are mutable.
 
 <a id="qa-03-018"></a>
 ### 3.18. Is it possible to access a ref in the render method?
